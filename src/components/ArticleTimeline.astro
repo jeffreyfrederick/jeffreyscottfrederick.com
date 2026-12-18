@@ -1,0 +1,203 @@
+---
+/**
+ * Section timeline for an article: a vertical line of the post's headings,
+ * each a plain in-page link. A small script marks the section being read;
+ * without it the links still jump to each section.
+ */
+import type { MarkdownHeading } from 'astro';
+
+type Props = { headings: MarkdownHeading[] };
+const { headings } = Astro.props;
+---
+
+<nav class="timeline over-field" aria-labelledby="timeline-label" data-timeline>
+  <p class="timeline__label" id="timeline-label">Sections</p>
+  <ol class="timeline__list" role="list">
+    {
+      headings.map((h) => (
+        <li class:list={['timeline__item', { 'timeline__item--sub': h.depth > 2 }]}>
+          <a class="timeline__link" href={`#${h.slug}`}>
+            {h.text}
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<script>
+  /*
+   * Scroll-spy: highlights the section currently being read. CSS can't know
+   * which heading has scrolled past, so this listens to scroll (throttled to
+   * one check per frame) and flags the matching link with aria-current. It
+   * also makes room below the last section (see `fit`).
+   */
+  const nav = document.querySelector<HTMLElement>('[data-timeline]');
+  if (nav) {
+    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('.timeline__link'));
+    const targets = links
+      .map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+      .filter((el): el is HTMLElement => el !== null);
+
+    const landing = () =>
+      Math.min(parseFloat(getComputedStyle(targets[0] ?? nav).scrollMarginTop) || 0, innerHeight * 0.3);
+
+    let queued = false;
+    const update = () => {
+      queued = false;
+      // The active section is the last heading above a line just below where
+      // jumped-to headings land (their scroll-margin). A line further down
+      // the viewport would let a short section's successor also cross it on a
+      // tall screen, so the section just jumped to would never light up.
+      const line = landing() + 32;
+      let active = -1;
+      targets.forEach((el, i) => {
+        if (el.getBoundingClientRect().top <= line) active = i;
+      });
+      // At the very bottom, the final section is the one being read.
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2 && targets.length) {
+        active = targets.length - 1;
+      }
+      links.forEach((link, i) => {
+        if (i === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+
+    /*
+     * Jumping to the last section should fill the screen with it, but a short
+     * final section can't scroll that far and leaves the contact section
+     * showing below. Pad the end of the article just enough to make room.
+     * Only while the timeline is on screen; narrow layouts don't show it.
+     */
+    const last = targets[targets.length - 1];
+    const footer = document.getElementById('contact');
+    const body = last?.parentElement;
+    // Layout position on the page, ignoring transforms (the reveal animation
+    // briefly shifts the footer, which would throw the measurement off).
+    const pageTop = (el: HTMLElement) => {
+      let top = 0;
+      for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) {
+        top += node.offsetTop;
+      }
+      return top;
+    };
+    const fit = () => {
+      if (!last || !footer || !body) return;
+      body.style.paddingBottom = '';
+      if (nav.offsetParent === null) return;
+      const gap = pageTop(footer) - pageTop(last);
+      const margin = parseFloat(getComputedStyle(last).scrollMarginTop) || 0;
+      // +2px absorbs rounding in offsetTop.
+      const extra = Math.ceil(innerHeight - margin - gap) + 2;
+      if (extra > 0) body.style.paddingBottom = `${extra}px`;
+    };
+
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', () => {
+      fit();
+      queue();
+    });
+    document.fonts?.ready.then(fit);
+    fit();
+    update();
+  }
+</script>
+
+<style>
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+  }
+
+  .timeline__label {
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  /* The timeline's spine: a hairline the dots sit on. */
+  .timeline__list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .timeline__list::before {
+    content: '';
+    position: absolute;
+    top: 0.9rem;
+    bottom: 0.9rem;
+    left: 3px;
+    width: 1px;
+    background: var(--color-hairline);
+  }
+
+  .timeline__link {
+    position: relative;
+    display: block;
+    padding: var(--space-2xs) 0 var(--space-2xs) var(--space-l);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--color-muted);
+    text-decoration: none;
+    transition: color var(--dur) var(--ease);
+  }
+  .timeline__item--sub .timeline__link {
+    padding-left: calc(var(--space-l) + var(--space-s));
+    font-size: 0.78rem;
+  }
+
+  /* Dot on the spine. */
+  .timeline__link::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--space-2xs) + 0.45em);
+    left: 0;
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--color-chip-border);
+    border-radius: 50%;
+    background: var(--color-background);
+    transition:
+      background-color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease),
+      box-shadow var(--dur) var(--ease);
+  }
+  .timeline__item--sub .timeline__link::before {
+    left: 1px;
+    width: 5px;
+    height: 5px;
+  }
+
+  .timeline__link:hover {
+    color: var(--color-accent);
+  }
+  .timeline__link:hover::before {
+    border-color: var(--color-chip-border-hover);
+  }
+
+  .timeline__link[aria-current] {
+    color: var(--color-text);
+  }
+  .timeline__link[aria-current]::before {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-tint);
+  }
+
+  .timeline__link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+</style>

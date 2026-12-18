@@ -1,0 +1,98 @@
+---
+/**
+ * Glazeline's interim page at /glazeline/, in the site's own layout until it
+ * gets a page of its own design. Facts and the picture come from Glazeline's
+ * repository: the README and docs/images/ticker-strip.png.
+ */
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeading from '../components/PageHeading.astro';
+import Chip from '../components/Chip.astro';
+import { projects } from '../data/projects';
+import strip from '../projects/glazeline/assets/ticker-strip.png';
+
+const project = projects.find((p) => p.slug === 'glazeline');
+if (!project?.repo) throw new Error('Glazeline needs its repo set in src/data/projects.ts');
+const repo = project.repo;
+---
+
+<BaseLayout title={project.title} current="projects" description={project.description}>
+  <section class="section glazeline">
+    <div class="glazeline__inner" data-reveal>
+      <PageHeading eyebrow="Windows 10 & 11 · MIT License">{project.title}</PageHeading>
+      <p class="glazeline__lede">{project.description}</p>
+      <figure class="glazeline__shot">
+        <div class="glazeline__strip" tabindex="0" role="region" aria-label="Glazeline running the Ticker layout (scrolls sideways)">
+          <Image src={strip} alt="Glazeline running the Ticker layout" format="webp" quality={90} loading="eager" />
+        </div>
+        <figcaption>The Ticker layout: brand panel, scrolling headlines, clock.</figcaption>
+      </figure>
+      <ul class="glazeline__actions" role="list">
+        <li><Chip href={`${repo}/releases/latest`} icon="projects">Latest release</Chip></li>
+        <li><Chip href={repo} icon="github">Source on GitHub</Chip></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .glazeline {
+    justify-content: flex-start;
+  }
+  .glazeline__inner {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 68rem;
+    margin-left: var(--indent);
+  }
+  .glazeline__lede {
+    max-width: var(--measure);
+    margin: 0 0 var(--space-xl);
+    color: var(--color-lede);
+    font-size: var(--text-lede);
+    line-height: 1.6;
+  }
+  .glazeline__shot {
+    margin: 0 0 var(--space-xl);
+  }
+  /* The strip is 1280 x 48. Below its own width it scales down, but never
+     under 640 px wide: narrower screens scroll it sideways instead of
+     shrinking the text out of reach. */
+  .glazeline__strip {
+    overflow-x: auto;
+    border: 1px solid var(--color-hairline);
+  }
+  .glazeline__strip img {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    height: auto;
+  }
+  .glazeline__strip:focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  .glazeline__shot figcaption {
+    margin-top: var(--space-s);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+  }
+  .glazeline__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 900px) {
+    .glazeline__inner {
+      margin-left: 0;
+    }
+  }
+</style>

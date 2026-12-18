@@ -1,0 +1,77 @@
+:root {
+  /* Color */
+  --color-background: #030305;
+  --color-text: #edeae2;
+  --color-text-strong: #e9e6de;
+  --color-lede: #d1cec7;
+  --color-spec: #cccac3;
+  --color-body: #c8c5bf;
+  --color-point: #bebcb6;
+  --color-muted: #8f8d86;
+  --color-faint: #656462;
+  --color-hairline: #242324;
+  --color-accent: #e0b471;
+  --color-accent-wash: rgb(224 180 113 / 0.05);
+  --color-accent-tint: rgb(224 180 113 / 0.12);
+  --color-accent-line: rgb(224 180 113 / 0.65);
+  --color-chip-border: #6d5839;
+  --color-chip-border-hover: #a28253;
+  --color-chip-background: #0c0b0a;
+  --color-chip-text: #fffcf4;
+  --color-scroll-track: #0a0a0d;
+  --color-scroll-thumb: #26262c;
+  --color-scroll-thumb-hover: #3a3a42;
+
+  /* Type */
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --text-eyebrow: 0.66rem;
+  --text-chip: 0.68rem;
+  --text-body: 0.98rem;
+  --text-lede: clamp(1rem, 1.5vw, 1.16rem);
+  --text-row-title: clamp(1.4rem, 2.6vw, 1.9rem);
+  --text-page-title: clamp(2.4rem, 5.6vw, 4.2rem);
+  --text-hero: clamp(2.8rem, 7.2vw, 5.4rem);
+  --text-email: clamp(1.7rem, 4.8vw, 3.6rem);
+
+  --tracking-eyebrow: 0.32em;
+  --tracking-label: 0.2em;
+  --tracking-chip: 0.12em;
+
+  /* Space */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-s: 0.9rem;
+  --space-m: 1.2rem;
+  --space-l: 1.6rem;
+  --space-xl: 1.9rem;
+  --space-2xl: 2.4rem;
+  --space-3xl: 3rem;
+  --space-4xl: 4.5rem;
+  --space-5xl: 7.5rem;
+
+  --gutter: clamp(1.4rem, 4vw, 2.6rem);
+  --indent: clamp(0px, 6vw, 7rem);
+  --column: 46rem;
+  --measure: 38rem;
+  /* Each major section fills at least the full viewport. */
+  --section-min: 100lvh;
+  --section-pad: var(--space-5xl);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.2s;
+  --dur: 0.24s;
+  --dur-slow: 0.32s;
+  /* How long the opening veil holds before the hero fades in. */
+  --intro-hold: 1.4s;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --section-pad: var(--space-4xl);
+  }
+}

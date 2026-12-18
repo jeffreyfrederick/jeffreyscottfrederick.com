@@ -1,0 +1,35 @@
+---
+/** Large page title for inner pages, with an optional mono eyebrow above it. */
+type Props = { eyebrow?: string };
+const { eyebrow } = Astro.props;
+---
+
+<div class="page-heading">
+  {eyebrow && <p class="page-heading__eyebrow">{eyebrow}</p>}
+  <h1 class="page-heading__title"><slot /></h1>
+</div>
+
+<style>
+  .page-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    margin-bottom: var(--space-l);
+  }
+  .page-heading__eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .page-heading__title {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--text-page-title);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+</style>

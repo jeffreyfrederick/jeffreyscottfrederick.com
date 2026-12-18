@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { projects } from '../../data/projects';
+---
+
+<BaseLayout title="Projects" current="projects" description="Free and open source projects by Jeffrey Scott Frederick.">
+  <section class="section listing">
+    <div class="listing__inner" data-reveal>
+      <PageHeading>Projects</PageHeading>
+      <ul class="listing__grid" role="list">
+        {
+          projects.map((project) => (
+            <li>
+              <ProjectCard project={project} />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* Same grid as the articles page. */
+  .listing {
+    justify-content: flex-start;
+  }
+  .listing__inner {
+    display: flex;
+    flex-direction: column;
+    max-width: 68rem;
+    margin-left: var(--indent);
+  }
+  .listing__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-m);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 900px) {
+    .listing__inner {
+      margin-left: 0;
+    }
+  }
+</style>

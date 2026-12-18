@@ -1,0 +1,250 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-background);
+  scrollbar-color: var(--color-scroll-thumb) var(--color-scroll-track);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-weight: 300;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-background);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-scroll-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-scroll-thumb);
+  border-radius: 999px;
+  border: 2px solid var(--color-scroll-track);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scroll-thumb-hover);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+b,
+strong {
+  color: var(--color-text-strong);
+  font-weight: 500;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: var(--color-text);
+}
+
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Shared patterns ---------- */
+
+/* Inline link: off-white with a hairline underline that warms to amber. */
+.link {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition:
+    color var(--dur) var(--ease),
+    text-decoration-color var(--dur) var(--ease);
+}
+.link:hover {
+  color: var(--color-accent);
+  text-decoration-color: var(--color-accent);
+}
+
+/* Small mono link, e.g. "View All", "Github ↗". */
+.link--meta {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: var(--tracking-chip);
+}
+
+/* Major page section: tall, vertically centred, generous padding. */
+.section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--section-min);
+  padding: var(--section-pad) var(--gutter);
+}
+
+/* On phones the fixed header (about 5rem) is taller than the section padding,
+   so a page's first section starts lower to clear it. */
+@media (max-width: 720px) {
+  main > .section:first-child {
+    padding-top: var(--space-5xl);
+  }
+}
+
+/* Readable column, offset from the left edge on wide screens. */
+.column {
+  width: 100%;
+  max-width: var(--column);
+  margin-left: var(--indent);
+}
+
+/* Content sits over the field; a soft dark halo keeps it legible. */
+.over-field,
+.over-field * {
+  text-shadow:
+    0 0 3px rgb(3 3 5 / 0.92),
+    0 1px 14px rgb(3 3 5 / 0.55);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--space-xs);
+  left: var(--space-xs);
+  z-index: 100;
+  padding: var(--space-2xs) var(--space-xs);
+  background: var(--color-background);
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: var(--tracking-chip);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* ---------- Entrance motion (only when JS runs; off for reduced motion) ---------- */
+
+/* Opening veil: holds the page dark for a beat, then lifts. */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--color-background);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.js .veil {
+  animation: veil-lift calc(var(--intro-hold) - 0.35s) linear both;
+}
+@keyframes veil-lift {
+  0% {
+    opacity: 1;
+    visibility: visible;
+  }
+  14.4% {
+    opacity: 1;
+    visibility: visible;
+    animation-timing-function: var(--ease);
+  }
+  99.9% {
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Hero items fade in one after another once the veil has lifted. */
+.js .intro-item {
+  animation: intro-fade var(--intro-duration, 0.8s) cubic-bezier(0.4, 0, 0.4, 1)
+    calc(var(--intro-hold) + var(--intro-delay, 0s)) both;
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Sections rise into place as they scroll into view. */
+[data-reveal] {
+  transition:
+    opacity 0.7s cubic-bezier(0, 0, 0.2, 1),
+    transform 0.7s cubic-bezier(0, 0, 0.2, 1);
+}
+.js [data-reveal]:not(.is-revealed) {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+@media (max-width: 900px) {
+  .column {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .js [data-reveal]:not(.is-revealed) {
+    opacity: 1;
+    transform: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

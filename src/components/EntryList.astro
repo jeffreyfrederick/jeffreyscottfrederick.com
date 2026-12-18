@@ -1,0 +1,41 @@
+---
+/**
+ * A titled block of rows: section label (or page heading), the rows between
+ * hairlines, and an optional "View All" link beneath them.
+ */
+type Props = { viewAllHref?: string; viewAllLabel?: string };
+const { viewAllHref, viewAllLabel } = Astro.props;
+---
+
+<div class="entries column" data-reveal>
+  <slot name="heading" />
+  <div class="entries__rows">
+    <slot />
+  </div>
+  {
+    viewAllHref && (
+      <a class="link link--meta entries__all" href={viewAllHref}>
+        View All
+        {viewAllLabel && <span class="visually-hidden"> {viewAllLabel}</span>}
+      </a>
+    )
+  }
+</div>
+
+<style>
+  .entries {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-l);
+  }
+  .entries__rows {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  .entries__all {
+    align-self: flex-end;
+    margin-top: calc(var(--space-xs) - var(--space-l));
+    padding-block: var(--space-2xs);
+  }
+</style>

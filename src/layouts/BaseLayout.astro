@@ -1,0 +1,96 @@
+---
+import '../styles/global.css';
+import BackgroundField from '../components/BackgroundField.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import BackToTop from '../components/BackToTop.astro';
+import { site } from '../data/site';
+
+type Props = {
+  /** Page title; the site name is appended unless this is the home page. */
+  title?: string;
+  description?: string;
+  current?: 'home' | 'projects' | 'articles';
+  /** Section number shown on the contact label ("03" on the home page). */
+  contactNumber?: string;
+  ogType?: 'website' | 'article';
+  /** Play the opening veil (home page only). */
+  intro?: boolean;
+  /** Keep the page out of search results and give it no canonical address (the 404 page). */
+  noindex?: boolean;
+};
+
+const { title, description = site.description, current, contactNumber, ogType = 'website', intro = false, noindex = false } = Astro.props;
+const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`;
+const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang="en" class:list={{ 'has-intro': intro }}>
+  <head>
+    <meta charset="utf-8" />
+    <!-- Lets CSS hide reveal-on-scroll content only when the script that shows it can run. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={site.name} />
+    <meta name="theme-color" content="#030305" />
+    {noindex && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300..500&family=JetBrains+Mono:wght@400&family=Space+Grotesk:wght@300..500&display=swap"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {site.url && <link rel="sitemap" href="/sitemap-index.xml" />}
+  </head>
+  <body>
+    {intro && <div class="veil" aria-hidden="true" />}
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <BackgroundField />
+      <SiteHeader current={current} />
+      <main id="main" class="over-field" tabindex="-1">
+        <slot />
+      </main>
+      <SiteFooter number={contactNumber} />
+      <BackToTop />
+    </div>
+    <script>
+      import { revealOnScroll } from '../scripts/reveal';
+      import { scrollToTopLinks } from '../scripts/scroll-to-top';
+      revealOnScroll();
+      scrollToTopLinks();
+    </script>
+  </body>
+</html>
+
+<style>
+  .page {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+  }
+  main {
+    position: relative;
+    z-index: 10;
+  }
+  main:focus {
+    outline: none;
+  }
+</style>

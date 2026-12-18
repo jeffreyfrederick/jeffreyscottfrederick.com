@@ -1,0 +1,40 @@
+# Builds the site and publishes it to GitHub Pages on every push to main.
+# Follows Astro's guide: https://docs.astro.build/en/guides/deploy/github/
+# The repository's Settings > Pages > Source must be "GitHub Actions"; the
+# custom domain is set there too (public/CNAME only records it).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # Run it by hand from the Actions tab.
+  workflow_dispatch:
+
+# Read the code, publish to Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+      - name: Install, build and upload the site
+        uses: withastro/action@v6
+        with:
+          # npm comes from package-lock.json. Node matches local development.
+          node-version: 26
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

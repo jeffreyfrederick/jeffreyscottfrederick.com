@@ -1,0 +1,24 @@
+---
+/** Project entry for the projects grid: platform icons and year, title, icon, summary and stack tags. */
+import Card from './Card.astro';
+import PlatformIcons from './PlatformIcons.astro';
+import { projectPath, type Project } from '../data/projects';
+import { linkTo } from '../data/site';
+
+type Props = { project: Project };
+const { project } = Astro.props;
+---
+
+<Card
+  title={project.title}
+  href={projectPath(project)}
+  description={project.description}
+  icon={project.icon}
+  iconInset={project.iconInset}
+  status={project.status}
+  repo={linkTo(project.repo, `${project.title} repository`)}
+  tags={[...project.stack, ...(project.tags ?? [])]}
+>
+  <span slot="meta">{project.year}</span>
+  <PlatformIcons slot="start" platforms={project.platforms} />
+</Card>

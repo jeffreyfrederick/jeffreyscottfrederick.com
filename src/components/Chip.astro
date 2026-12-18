@@ -1,0 +1,117 @@
+---
+/**
+ * Pill-shaped mono action link (hero actions, "support me").
+ *
+ * `special` gives the chip a small amber light that travels slowly around
+ * its outline (used for Support Me). It is pure CSS: a conic gradient
+ * masked to the 1px border, so the chip's inside stays transparent. With
+ * reduced motion the light holds still.
+ */
+import Icon from './Icon.astro';
+
+type Props = {
+  href: string;
+  icon?: 'projects' | 'mail' | 'support' | 'github';
+  class?: string;
+  rel?: string;
+  target?: string;
+  /** Adds the travelling amber outline. */
+  special?: boolean;
+};
+
+const { href, icon, class: className, rel, target, special = false } = Astro.props;
+---
+
+<a class:list={['chip', { 'chip--special': special }, className]} href={href} rel={rel} target={target}>
+  {icon && <Icon name={icon} />}
+  <span><slot /></span>
+</a>
+
+<style>
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 1.85rem;
+    padding: 0 0.78rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: var(--tracking-chip);
+    text-transform: lowercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease),
+      background-color var(--dur) var(--ease);
+  }
+  .chip:hover {
+    color: var(--color-text);
+    border-color: var(--color-accent-line);
+    background-color: var(--color-accent-tint);
+  }
+  .chip:active {
+    transform: translateY(0.5px);
+  }
+
+  /* The light's position around the outline; registered so it can animate. */
+  @property --chip-orbit {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0turn;
+  }
+
+  .chip--special {
+    position: relative;
+    color: var(--color-text);
+  }
+  /* A 1px ring: the gradient fills the box, and the mask cuts out everything inside the border. */
+  .chip--special::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--chip-orbit),
+      transparent 0turn,
+      transparent 0.55turn,
+      var(--color-chip-border) 0.75turn,
+      var(--color-accent) 0.93turn,
+      var(--color-chip-text) 0.97turn,
+      transparent 1turn
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+    animation: chip-orbit 5s linear infinite;
+  }
+  @keyframes chip-orbit {
+    to {
+      --chip-orbit: 1turn;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chip--special::before {
+      animation: none;
+      --chip-orbit: 0.3turn;
+    }
+  }
+
+  /* Comfortable tap target on touch screens without changing the visual size. */
+  @media (pointer: coarse) {
+    .chip {
+      position: relative;
+    }
+    .chip::after {
+      content: '';
+      position: absolute;
+      inset: -0.35rem -0.15rem;
+    }
+  }
+</style>

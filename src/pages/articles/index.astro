@@ -1,0 +1,121 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { getArticles } from '../../lib/articles';
+
+const articles = await getArticles();
+
+/** Cards shown at first, and how many each "View More" adds. */
+const BATCH = 6;
+const remaining = Math.max(0, articles.length - BATCH);
+---
+
+<BaseLayout title="Articles" current="articles" description="Articles by Jeffrey Scott Frederick.">
+  <section class="section listing">
+    <div class="listing__inner" data-reveal>
+      <PageHeading>Articles</PageHeading>
+      <ul class="listing__grid" role="list" data-articles data-batch={BATCH}>
+        {
+          articles.map((article, i) => (
+            <li data-later={i >= BATCH ? '' : undefined}>
+              <ArticleCard article={article} />
+            </li>
+          ))
+        }
+      </ul>
+      {
+        remaining > 0 && (
+          <button class="link link--meta listing__more" type="button" data-more hidden>
+            View {Math.min(BATCH, remaining)} More
+          </button>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  /*
+   * Progressive enhancement: every article is in the HTML. With JS, cards past
+   * the first batch start hidden and each press of the button reveals the next
+   * batch. Without JS, all cards simply show and the button stays hidden.
+   */
+  const grid = document.querySelector<HTMLElement>('[data-articles]');
+  const button = document.querySelector<HTMLButtonElement>('[data-more]');
+
+  if (grid && button) {
+    const batch = Number(grid.dataset.batch) || 6;
+    const pending = () => grid.querySelectorAll<HTMLElement>(':scope > [data-later]');
+    const label = () => {
+      const left = pending().length;
+      button.textContent = `View ${Math.min(batch, left)} More`;
+      button.hidden = left === 0;
+    };
+
+    button.addEventListener('click', () => {
+      const next = Array.from(pending()).slice(0, batch);
+      next.forEach((li) => {
+        li.removeAttribute('data-later');
+        li.classList.add('is-new');
+      });
+      // Keep keyboard users in place: move focus to the first new article.
+      next[0]?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+      label();
+    });
+
+    label();
+  }
+</script>
+
+<style>
+  .listing {
+    justify-content: flex-start;
+  }
+  .listing__inner {
+    display: flex;
+    flex-direction: column;
+    max-width: 68rem;
+    margin-left: var(--indent);
+  }
+
+  .listing__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-m);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :global(.js) .listing__grid > [data-later] {
+    display: none;
+  }
+  .listing__grid > :global(.is-new) {
+    animation: card-in 0.5s cubic-bezier(0, 0, 0.2, 1) both;
+  }
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  .listing__more {
+    align-self: center;
+    margin-top: var(--space-2xl);
+    padding: var(--space-2xs) var(--space-3xs);
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .listing__more:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 900px) {
+    .listing__inner {
+      margin-left: 0;
+    }
+  }
+</style>

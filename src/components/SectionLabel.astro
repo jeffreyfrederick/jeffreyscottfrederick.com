@@ -1,0 +1,21 @@
+---
+/** Numbered mono section heading, e.g. "01 · Latest Projects". */
+type Props = { number?: string; level?: 'h1' | 'h2'; id?: string };
+const { number, level: Tag = 'h2', id } = Astro.props;
+---
+
+<Tag class="section-label" id={id}>
+  {number && <>{number} · </>}<slot />
+</Tag>
+
+<style>
+  .section-label {
+    font-family: var(--font-mono);
+    font-weight: 300;
+    font-size: var(--text-eyebrow);
+    line-height: 1.5;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+</style>

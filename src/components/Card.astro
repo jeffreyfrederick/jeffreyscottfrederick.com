@@ -1,0 +1,333 @@
+---
+/**
+ * Card shell shared by the projects and articles grids: a mono meta line and
+ * arrow, the title, a summary, and tags at the foot. Like the rows, the whole
+ * card is one link target.
+ *
+ * Every card is the same height on both pages. Each card reserves a fixed
+ * number of description lines and tag rows, sized so the project cards' copy
+ * always fits (see the container queries below). Projects take precedence:
+ * `truncate` cards (articles) are cut to that frame with an ellipsis, while
+ * other cards (projects) may grow rather than lose text.
+ *
+ * Slots, on the line above the title: `start` sits at the left (a project's
+ * platform icons); `meta` is centred (a date or year).
+ *
+ * `repo` adds a GitHub link beside the arrow (projects).
+ *
+ * `icon` shows an app icon under the title (projects). Cards without one
+ * (articles) reserve its height in the foot so both pages stay the same height.
+ */
+import type { ImageMetadata } from 'astro';
+import type { ProjectStatus as Status } from '../data/projects';
+import ProjectStatus from './ProjectStatus.astro';
+import Icon from './Icon.astro';
+import Tag from './Tag.astro';
+
+type Props = {
+  title: string;
+  href: string;
+  description: string;
+  tags?: string[];
+  /** GitHub repository link, shown as an icon beside the arrow. */
+  repo?: string;
+  /** Release status, shown at the right of the app icon. */
+  status?: Status;
+  /** App icon shown under the title. Decorative: the title already names it. */
+  icon?: ImageMetadata;
+  /** Empty space at the icon's left, as a fraction of its width; pulled back so the artwork aligns with the title. */
+  iconInset?: number;
+  headingLevel?: 'h2' | 'h3';
+  /** Clip the title, description and tags to the shared frame instead of growing. */
+  truncate?: boolean;
+};
+
+const { title, href, description, tags = [], repo, status, icon, iconInset = 0, headingLevel: Heading = 'h2', truncate = false } = Astro.props;
+---
+
+<div class="card-cell">
+  <article class:list={['card', { 'card--truncate': truncate }]}>
+    <div class="card__head">
+      <div class="card__start"><slot name="start" /></div>
+      <div class="card__meta"><slot name="meta" /></div>
+      <div class="card__actions">
+        {
+          repo && (
+            <a class="card__repo" href={repo} aria-label={`${title} on GitHub`} title="GitHub">
+              <Icon name="github" />
+            </a>
+          )
+        }
+        <span class="card__arrow" aria-hidden="true"><Icon name="arrow" /></span>
+      </div>
+    </div>
+    <Heading class="card__title"><a class="card__link" href={href}>{title}</a></Heading>
+    {
+      icon && (
+        <div class="card__icon-row">
+          <img class="card__icon" style={`--icon-inset: ${iconInset}`} src={icon.src} alt="" width="48" height="48" loading="lazy" decoding="async" />
+          {status && <ProjectStatus status={status} />}
+        </div>
+      )
+    }
+    <p class="card__description">{description}</p>
+    {/* Always rendered, so cards without tags keep the same height. */}
+    <div class="card__foot">
+      {
+        tags.length > 0 && (
+          <ul class="card__tags" role="list" aria-label="Tags">
+            {tags.map((t) => (
+              <Tag>{t}</Tag>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </article>
+</div>
+
+<style>
+  /* The card's width decides how much room it reserves (container queries below). */
+  .card-cell {
+    container-type: inline-size;
+    height: 100%;
+  }
+
+  .card {
+    /* Reserved space: description lines and tag rows. Widest cards first. */
+    --desc-lines: 7;
+    --tag-rows: 3;
+    /* One tag's height (mirrors Tag.astro: vertical padding, one line of text, border). */
+    --tag-height: calc(0.88rem + 0.64rem + 2px);
+    /* The app icon under the title, plus the gap above it. */
+    --icon-size: 3rem;
+    --icon-block: calc(var(--icon-size) + var(--space-s));
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    height: 100%;
+    padding: var(--space-l);
+    border: 1px solid var(--color-hairline);
+    background: rgb(3 3 5 / 0.72);
+    transition:
+      background-color var(--dur-slow) var(--ease),
+      border-color var(--dur-slow) var(--ease);
+  }
+  .card:hover,
+  .card:focus-within {
+    border-color: var(--color-chip-border);
+    background-color: rgb(12 11 10 / 0.86);
+  }
+
+  /* Equal outer columns keep the middle slot at the card's true centre. */
+  .card__head {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-s);
+  }
+  .card__start {
+    display: flex;
+  }
+  .card__meta {
+    text-align: center;
+    /* Balances the letter-spacing after the last character, so the text is optically centred. */
+    text-indent: var(--tracking-label);
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  /* Platform icons share the meta line; drop their row-height floor so project and article cards match. */
+  .card__start :global(.platforms) {
+    min-height: 0;
+  }
+
+  .card__actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+  }
+
+  .card__arrow {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 50%;
+    color: var(--color-muted);
+    transition:
+      transform var(--dur-slow) var(--ease),
+      border-color var(--dur-slow) var(--ease),
+      color var(--dur-slow) var(--ease);
+  }
+  .card:hover .card__arrow,
+  .card:focus-within .card__arrow {
+    transform: translate(3px, -3px);
+    border-color: var(--color-chip-border-hover);
+    color: var(--color-accent);
+  }
+
+  .card__title {
+    /* One line; longer titles end in an ellipsis (the full title is still the link text). */
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 1.35rem;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+  }
+  .card__link {
+    color: var(--color-text);
+    text-decoration: none;
+    transition: color var(--dur) var(--ease);
+  }
+  /* Stretch the title link over the card so the whole entry is clickable. */
+  .card__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .card:hover .card__link {
+    color: var(--color-accent);
+  }
+  .card__link:focus-visible {
+    outline: none;
+  }
+  .card__link:focus-visible::after {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Its own link, above the card's stretched link. Sized like the arrow so the top line keeps its height. */
+  .card__repo {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    color: var(--color-muted);
+    transition: color var(--dur) var(--ease);
+  }
+  .card__repo :global(.icon) {
+    width: 1rem;
+    height: 1rem;
+  }
+  .card__repo:hover {
+    color: var(--color-accent);
+  }
+  .card__repo:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .card__icon-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-s);
+  }
+
+
+  .card__icon {
+    display: block;
+    width: var(--icon-size);
+    height: var(--icon-size);
+    margin-left: calc(var(--icon-inset, 0) * -1 * var(--icon-size));
+  }
+
+  .card__description {
+    min-height: calc(var(--desc-lines) * 1.65em);
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: var(--color-body);
+  }
+
+  /* The foot sits above the stretched link so tag hovers work; pushed to the card's bottom. */
+  .card__foot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: calc(
+      var(--tag-rows) * var(--tag-height) + (var(--tag-rows) - 1) * var(--space-2xs) + var(--space-2xs)
+    );
+    margin-top: auto;
+    padding-top: var(--space-2xs);
+  }
+  .card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /*
+   * Truncated cards (articles) hold exactly the reserved space: the
+   * description ends in an ellipsis and tags past the reserved rows are hidden.
+   */
+  .card--truncate .card__description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--desc-lines);
+    line-clamp: var(--desc-lines);
+    height: calc(var(--desc-lines) * 1.65em);
+    overflow: hidden;
+  }
+  /* Stand-in for the project icon, so article cards match project cards in height. */
+  .card--truncate .card__foot {
+    min-height: calc(
+      var(--tag-rows) * var(--tag-height) + (var(--tag-rows) - 1) * var(--space-2xs) + var(--space-2xs) +
+        var(--icon-block)
+    );
+  }
+  .card--truncate .card__tags {
+    max-height: calc(var(--tag-rows) * var(--tag-height) + (var(--tag-rows) - 1) * var(--space-2xs));
+    overflow: hidden;
+  }
+
+  /*
+   * How much room the project cards need at each card width, measured from
+   * the current project copy (narrow cards wrap more). Revisit these if a
+   * project's description or stack grows: its card will grow rather than clip,
+   * and the article cards would then be shorter than it.
+   */
+  @container (min-width: 16rem) {
+    .card {
+      --desc-lines: 6;
+      --tag-rows: 3;
+    }
+  }
+  @container (min-width: 19.6rem) {
+    .card {
+      --desc-lines: 5;
+      --tag-rows: 2;
+    }
+  }
+  @container (min-width: 21.6rem) {
+    .card {
+      --desc-lines: 4;
+      --tag-rows: 1;
+    }
+  }
+  @container (min-width: 27.5rem) {
+    .card {
+      --desc-lines: 3;
+      --tag-rows: 1;
+    }
+  }
+</style>

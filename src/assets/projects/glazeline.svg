@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#0E0E0E"/></linearGradient>
+<linearGradient id="dough" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EDBB74"/><stop offset="0.6" stop-color="#D39047"/><stop offset="1" stop-color="#A2652A"/></linearGradient>
+<linearGradient id="choc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A4429"/><stop offset="0.35" stop-color="#4E2716"/><stop offset="0.8" stop-color="#36190D"/><stop offset="1" stop-color="#24100A"/></linearGradient>
+<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,240,228,.55)"/><stop offset="1" stop-color="rgba(255,240,228,0)"/></linearGradient>
+<linearGradient id="ticker" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3A3A"/><stop offset="0.35" stop-color="#0B0B0B"/><stop offset="0.8" stop-color="#1E1E1E"/><stop offset="1" stop-color="#050505"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0.66" stop-color="#fff"/><stop offset="0.86" stop-color="#000"/></linearGradient>
+<mask id="fm"><rect width="1024" height="1024" fill="url(#fade)"/></mask>
+<filter id="sh" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".55"/></filter>
+</defs>
+
+<g transform="rotate(-38 512 512) translate(512 512) scale(1.4784000000000002) translate(-512 -512)"><g filter="url(#sh)"><rect x="132" y="330.0" width="760" height="364.0" rx="182.0" fill="url(#dough)"/></g>
+<clipPath id="gs"><rect x="160.6" y="358.6" width="702.8" height="306.8" rx="153.4"/></clipPath>
+<rect x="160.6" y="358.6" width="702.8" height="306.8" rx="153.4" fill="url(#choc)"/>
+<g clip-path="url(#gs)"><rect x="298.65999999999997" y="374.20000000000005" width="426.67999999999995" height="33.800000000000004" rx="16.900000000000002" fill="rgba(255,240,228,.45)"/></g><rect x="276.4" y="486.0" width="81.2" height="52.0" rx="26.0" fill="#8EE08A"/><rect x="406.4" y="486.0" width="81.2" height="52.0" rx="26.0" fill="#7FD3F5"/><rect x="536.4" y="486.0" width="81.2" height="52.0" rx="26.0" fill="#FFD35C"/><rect x="666.4" y="486.0" width="81.2" height="52.0" rx="26.0" fill="#F28AB3"/></g>
+</svg>

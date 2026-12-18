@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import EntryRow from './EntryRow.astro';
+import { formatDay, isoDay } from '../lib/dates';
+
+type Props = { article: CollectionEntry<'articles'>; headingLevel?: 'h2' | 'h3' };
+const { article, headingLevel } = Astro.props;
+const { title, description, date, tags } = article.data;
+---
+
+<EntryRow
+  title={title}
+  href={`/articles/${article.id}/`}
+  description={description}
+  specs={[
+    { label: 'Date', value: formatDay(date), datetime: isoDay(date) },
+    { label: 'Year', value: String(date.getUTCFullYear()) },
+    { label: 'Tag(s)', tags },
+  ]}
+  headingLevel={headingLevel}
+/>

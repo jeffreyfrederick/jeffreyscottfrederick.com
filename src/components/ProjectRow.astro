@@ -1,0 +1,25 @@
+---
+import EntryRow from './EntryRow.astro';
+import { projectPath, type Project } from '../data/projects';
+import { linkTo } from '../data/site';
+
+type Props = { project: Project; headingLevel?: 'h2' | 'h3' };
+const { project, headingLevel } = Astro.props;
+---
+
+<EntryRow
+  title={project.title}
+  href={projectPath(project)}
+  description={project.description}
+  icon={project.icon}
+  iconInset={project.iconInset}
+  repo={linkTo(project.repo, `${project.title} repository`)}
+  specs={[
+    { label: 'System(s)', platforms: project.platforms },
+    { label: 'Year', value: String(project.year) },
+    { label: 'Status', status: project.status },
+    { label: 'Stack', tags: project.stack },
+  ]}
+  tags={project.tags}
+  headingLevel={headingLevel}
+/>

@@ -1,0 +1,50 @@
+---
+/**
+ * A project's release status: a small amber dot and a mono label. The dot
+ * blinks slowly while a project is in development (held solid for reduced
+ * motion); the label carries the meaning on its own.
+ */
+import { statusNames, type ProjectStatus } from '../data/projects';
+
+type Props = { status: ProjectStatus };
+const { status } = Astro.props;
+---
+
+<span class:list={['status', `status--${status}`]}>
+  <span class="status__dot" aria-hidden="true"></span>
+  {statusNames[status]}
+</span>
+
+<style>
+  .status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    /* Cancels the letter-spacing after the last letter, so the text ends flush with what sits above it. */
+    margin-right: calc(-1 * var(--tracking-label));
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .status__dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+  .status--in-development .status__dot {
+    animation: status-blink 1.6s var(--ease) infinite;
+  }
+  @keyframes status-blink {
+    50% {
+      opacity: 0.15;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .status--in-development .status__dot {
+      animation: none;
+    }
+  }
+</style>

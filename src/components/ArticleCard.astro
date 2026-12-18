@@ -1,0 +1,14 @@
+---
+/** Article entry for the articles grid: date, title, summary and tags. */
+import type { CollectionEntry } from 'astro:content';
+import Card from './Card.astro';
+import { formatShortDate, isoDay } from '../lib/dates';
+
+type Props = { article: CollectionEntry<'articles'> };
+const { article } = Astro.props;
+const { title, description, date, tags } = article.data;
+---
+
+<Card title={title} href={`/articles/${article.id}/`} description={description} tags={tags} truncate>
+  <time slot="meta" datetime={isoDay(date)}>{formatShortDate(date)}</time>
+</Card>

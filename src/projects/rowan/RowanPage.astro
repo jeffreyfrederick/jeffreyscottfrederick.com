@@ -1,0 +1,397 @@
+---
+/**
+ * Rowan's page at /rowan/. One page that follows the visitor's
+ * light or dark setting: colors are custom properties in rowan.css, pictures
+ * and loops swap to the matching capture. A switch in the header lets the
+ * visitor override the setting (the script in <head>).
+ *
+ * JavaScript, all of it progressive (without it the page is complete and
+ * still): the light/dark switch, the peek of the app window, the heading
+ * sweeps, the orbs leaning toward the pointer, the hover glow, and the two
+ * loops, which play only while on screen and never when the visitor asks for
+ * less motion.
+ */
+import { getImage } from 'astro:assets';
+import { site } from '../../data/site';
+import { projectPath, projects } from '../../data/projects';
+import Pic from './Pic.astro';
+// Inlined into this page's own <head>: both project pages share the [slug] route,
+// and an imported stylesheet would be bundled into every page of that route.
+import styles from './rowan.css?inline';
+import icon512 from './assets/icons/icon-512.png';
+import favicon16 from './assets/icons/favicon-16.png?url';
+import favicon32 from './assets/icons/favicon-32.png?url';
+import appleTouch from './assets/icons/apple-touch-icon.png?url';
+import ogImage from './assets/icons/og.png?url';
+
+const rowan = projects.find((p) => p.slug === 'rowan')!;
+const title = 'Rowan: The PostgreSQL client that stays out of your way';
+const description =
+  'Browse tables, edit rows and run SQL in one quiet window. Rowan is a native Windows app, free and open source.';
+const path = projectPath(rowan);
+const canonical = site.url ? new URL(path, site.url).href : undefined;
+const ogUrl = site.url ? new URL(ogImage, site.url).href : undefined;
+
+/** The Rowan mark in the header and footer: 28px, sharp on 2x screens. */
+const mark = await getImage({ src: icon512, width: 56, format: 'png' });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0B0D" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {ogUrl && <meta property="og:image" content={ogUrl} />}
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Rowan mark and name, with the headline “The PostgreSQL client that stays out of your way”" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {ogUrl && <meta name="twitter:image" content={ogUrl} />}
+    <link rel="icon" type="image/png" sizes="32x32" href={favicon32} />
+    <link rel="icon" type="image/png" sizes="16x16" href={favicon16} />
+    <link rel="apple-touch-icon" href={appleTouch} />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <style is:inline set:html={styles}></style>
+    <script is:inline>
+    // Light or dark: the visitor's system setting, unless they chose otherwise
+    // with the switch in the header (kept in localStorage). A choice rewrites
+    // every color-scheme media query on the page (the stylesheet's dark block,
+    // the pictures' dark sources, the theme-color tags) to match always or
+    // never, so there is still one set of dark rules. Runs before first paint.
+    (() => {
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      const key = 'rowan-theme';
+      const scheme = /^\(prefers-color-scheme: (light|dark)\)$/;
+      const original = new WeakMap();
+      let chosen = null;
+      try { chosen = localStorage.getItem(key); } catch (e) {}
+      if (chosen !== 'light' && chosen !== 'dark') chosen = null;
+      const fix = (thing, get, set) => {
+        if (!original.has(thing)) {
+          if (!scheme.test(get())) return;
+          original.set(thing, get());
+        }
+        const q = original.get(thing);
+        const v = chosen ? (q.match(scheme)[1] === chosen ? 'all' : 'not all') : q;
+        if (get() !== v) set(v);
+      };
+      const fixEl = (el) => fix(el, () => el.getAttribute('media'), (v) => el.setAttribute('media', v));
+      const apply = () => {
+        for (const sheet of document.styleSheets) {
+          let rules;
+          try { rules = sheet.cssRules; } catch (e) { continue; }
+          for (const r of rules) if (r instanceof CSSMediaRule) fix(r, () => r.media.mediaText, (v) => { r.media.mediaText = v; });
+        }
+        document.querySelectorAll('source[media], meta[media]').forEach(fixEl);
+        document.documentElement.style.colorScheme = chosen || '';
+      };
+      apply();
+      // The pictures arrive as the page is parsed: set each one as it comes.
+      if (chosen) {
+        const mo = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeName === 'SOURCE') fixEl(n); })));
+        mo.observe(document.documentElement, { childList: true, subtree: true });
+        document.addEventListener('DOMContentLoaded', () => { mo.disconnect(); apply(); }, { once: true });
+      }
+      const systemTheme = () => (system.matches ? 'dark' : 'light');
+      window.rowanTheme = {
+        dark: () => (chosen || systemTheme()) === 'dark',
+        // Choosing the system's own mode forgets the choice: the page follows the system again.
+        choose: (theme) => {
+          chosen = theme === systemTheme() ? null : theme;
+          try { if (chosen) localStorage.setItem(key, chosen); else localStorage.removeItem(key); } catch (e) {}
+          apply();
+        },
+      };
+    })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" />
+  </head>
+  <body>
+<a class="skip" href="#top">Skip to content</a>
+<div style="font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif; color: var(--ink); background: var(--page); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-optical-sizing: auto; overflow-x: clip">
+
+<header style="position: sticky; top: 0; z-index: 10; background: var(--header); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%); box-shadow: 0 1px 0 var(--header-line)">
+<div class="hdr" style="max-width: 1400px; margin: 0 auto; padding-inline: clamp(20px, 4.5vw, 64px); box-sizing: border-box; padding-block: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+<a href="#top" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font-size: 17px; font-weight: 500; letter-spacing: -0.01em"><img src={mark.src} alt="" width="28" height="28" style="width: 28px; height: 28px; display: block">Rowan</a>
+<nav class="navlinks" aria-label="Page" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto"><a href="#features" style="padding: 6px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none">Features</a><a href="#safety" style="padding: 6px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none">Safety</a><a href="#tools" style="padding: 6px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none">Tools</a><a href="https://jeffreyscottfrederick.com/rowan/guide/" style="padding: 6px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none">Guide</a><a href="https://github.com/jeffreyfrederick/rowan" style="padding: 6px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none">GitHub</a></nav>
+<div class="hdr-end">
+<button type="button" class="theme" role="switch" aria-checked="false" aria-label="Dark mode" hidden><span class="knob"></span><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"/></svg></button>
+<a href="https://github.com/jeffreyfrederick/rowan/releases/latest" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--ink); border: 1px solid var(--ink); color: var(--panel); font-size: 14px; font-weight: 500; text-decoration: none">Download</a>
+</div>
+</div>
+</header>
+
+<main id="top">
+<div class="first">
+<section style="max-width: 1400px; margin: 0 auto; padding-inline: clamp(20px, 4.5vw, 64px); box-sizing: border-box; position: relative; flex: 1 1 auto; width: 100%; min-height: 440px; padding-top: 56px; padding-bottom: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center">
+<div class="dots" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; border-radius: inherit;"><div class="orb" style="left: 14%; top: 22%; width: 380px; height: 380px; background: #498FFF"></div><div class="orb" style="left: 58%; top: 14%; width: 340px; height: 340px; background: #FF7A7A"></div><div class="orb" style="left: 40%; top: 52%; width: 360px; height: 360px; background: #FFBC74"></div><div class="orb" style="left: 74%; top: 50%; width: 300px; height: 300px; background: #5FD6B5"></div><div class="orb" style="left: 3%; top: 56%; width: 300px; height: 300px; background: #FF8FC7"></div><div class="orb" style="left: 30%; top: 2%; width: 280px; height: 280px; background: #FFE27A"></div></div>
+<div style="position: relative; display: inline-flex">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none"><span class="gb" style="left: -16px; top: -12px; width: 74px; height: 46px; background: #498FFF; animation-delay: 0s"></span><span class="gb" style="right: -16px; bottom: -12px; width: 70px; height: 46px; background: #FFBC74; animation-delay: -2s"></span></div>
+<div class="chip"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: #2F9E5B"></span>Version 0.1.0, the first public release</div>
+</div>
+<h1 style="position: relative; margin: 24px 0 0; max-width: 900px; font-size: clamp(38px, 10.2vw, 64px); line-height: 1.08; font-weight: 450; letter-spacing: -0.035em; color: var(--ink); width: min(896px, 100%)">The PostgreSQL client&nbsp;that stays out of your way</h1>
+<p style="position: relative; margin: 24px 0 0; max-width: 560px; font-size: 19px; line-height: 1.55; color: var(--muted)">Browse tables, edit rows and run SQL in one quiet window. Rowan is a native Windows app, free and open source.</p>
+<div style="position: relative; margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: center">
+<a href="https://github.com/jeffreyfrederick/rowan/releases/latest" style="display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 28px; border-radius: 999px; background: var(--ink); border: 1px solid var(--ink); color: var(--panel); font-size: 16px; font-weight: 500; text-decoration: none">Download for Windows</a>
+<a href="https://jeffreyscottfrederick.com/rowan/guide/" style="display: inline-flex; align-items: center; height: 46px; padding: 0 24px; border-radius: 999px; font-size: 16px; font-weight: 500; text-decoration: none; color: var(--ink); box-sizing: border-box; background: var(--glass); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-ring), 0 8px 32px var(--ring), inset 0 1px 0 var(--glass-inset)">Read the guide</a>
+</div>
+<p style="position: relative; margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted)">Windows, 64-bit · 27.6 MB zip · MIT or Apache 2.0</p>
+</section>
+
+<section style="max-width: 1400px; margin: 0 auto; padding-inline: clamp(20px, 4.5vw, 64px); box-sizing: border-box; position: relative; flex: none; width: 100%; padding-bottom: 0px">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; border-radius: inherit;"><div class="orb" style="left: 4%; top: 18%; width: 460px; height: 460px; background: #498FFF"></div><div class="orb" style="left: 62%; top: 8%; width: 420px; height: 420px; background: #FFBC74"></div><div class="orb" style="left: 44%; top: 58%; width: 440px; height: 440px; background: #FF7A7A"></div></div>
+<div style="position: relative; margin: -40px -16px 0; padding: 40px 16px 72px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent)">
+<div class="peek" style="position: relative; width: 100%; border-radius: 24px; padding: clamp(12px, 2.6vw, 32px); box-sizing: border-box; background: var(--glass-frame); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-ring), 0 8px 32px var(--ring), inset 0 1px 0 var(--glass-inset)">
+<div class="media" style="border-radius: 12px; box-shadow: 0 0 0 1px var(--ring), 0 8px 32px var(--hairline)"><Pic name="scroll-first" alt="Rowan scrolling through the 48,000 rows of the orders table in a demo database" sizes="(max-width: 760px) 185vw, min(1208px, 92vw)" widths={[640, 1280, 1920]} eager /><video data-loop="scroll" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video></div>
+</div>
+</div>
+</section>
+</div>
+
+<section id="features" style="max-width: 1400px; margin: 0 auto; padding-inline: clamp(20px, 4.5vw, 64px); box-sizing: border-box; padding-top: clamp(64px, 8vw, 96px); display: flex; flex-direction: column; gap: clamp(72px, 9vw, 112px)">
+<div style="max-width: 760px"><h2 style="margin: 0; font-size: clamp(28px, 7.4vw, 40px); font-weight: 450; color: var(--ink); line-height: 1.15; letter-spacing: -0.03em"><span class="sweep" data-sweep="">Built for the work you actually do in a database: look, change, ask.</span></h2></div>
+<div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: center"><div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; ">
+<h3 style="margin: 0; font-size: clamp(22px, 5.8vw, 28px); line-height: 1.2; font-weight: 450; letter-spacing: -0.02em; color: var(--ink)">Every edit is staged first</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--muted)">Change a cell, add a row or delete one, and nothing reaches the database yet. Rowan marks what you touched and waits.</p>
+<ul style="list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px"><li style="display: flex; gap: 10px; align-items: baseline; font-size: 16px; line-height: 1.5; color: var(--ink)"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--ink); transform: translateY(-2px)"></span><span>Changed, added and deleted rows are marked in the grid</span></li><li style="display: flex; gap: 10px; align-items: baseline; font-size: 16px; line-height: 1.5; color: var(--ink)"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--ink); transform: translateY(-2px)"></span><span>Preview the exact SQL before it runs</span></li><li style="display: flex; gap: 10px; align-items: baseline; font-size: 16px; line-height: 1.5; color: var(--ink)"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--ink); transform: translateY(-2px)"></span><span>Commit everything at once, or discard it</span></li></ul>
+</div><div style="flex: 2 1 520px; min-width: 0; position: relative; background: var(--panel); border-radius: 20px; padding: clamp(16px, 3vw, 32px); box-sizing: border-box">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; border-radius: inherit; overflow: hidden;"><div class="orb" style="left: 58%; top: -18%; width: 300px; height: 300px; background: #498FFF"></div><div class="orb" style="left: -8%; top: 55%; width: 260px; height: 260px; background: #FFBC74"></div></div>
+<Pic name="staged-edits-table-pane" alt="The orders table with one edited, one added and one deleted row marked as staged" sizes="(max-width: 900px) 92vw, min(776px, 60vw)" style="position: relative; display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--ring), 0 2px 16px var(--shade-16), 0 2px 9px var(--shade-3), 0 2px 3px var(--shade-3)" /><Pic name="pending-changes-popover" alt="Pending Changes preview showing the SQL that will run" sizes="(max-width: 900px) 48vw, 437px" style="position: absolute; right: 4%; bottom: -28px; width: 52%; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px var(--ring), 0 12px 28px -8px var(--lift), 0 4px 12px -6px var(--drop)" />
+</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: center"><div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; order: 2;">
+<h3 style="margin: 0; font-size: clamp(22px, 5.8vw, 28px); line-height: 1.2; font-weight: 450; letter-spacing: -0.02em; color: var(--ink)">Write SQL and see the answer</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--muted)">A real editor with completion, results underneath, and a chart one click away when a table of numbers is not enough.</p>
+<ul style="list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px"><li style="display: flex; gap: 10px; align-items: baseline; font-size: 16px; line-height: 1.5; color: var(--ink)"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--ink); transform: translateY(-2px)"></span><span>Run a query and keep the result beside the SQL</span></li><li style="display: flex; gap: 10px; align-items: baseline; font-size: 16px; line-height: 1.5; color: var(--ink)"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--ink); transform: translateY(-2px)"></span><span>Turn a result into a bar, line or pie chart</span></li><li style="display: flex; gap: 10px; align-items: baseline; font-size: 16px; line-height: 1.5; color: var(--ink)"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--ink); transform: translateY(-2px)"></span><span>Query history is kept for you</span></li></ul>
+</div><div style="flex: 2 1 520px; min-width: 0; position: relative; background: var(--panel); border-radius: 20px; padding: clamp(16px, 3vw, 32px); box-sizing: border-box">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; border-radius: inherit; overflow: hidden;"><div class="orb" style="left: -10%; top: -20%; width: 300px; height: 300px; background: #FF7A7A"></div><div class="orb" style="left: 62%; top: 50%; width: 280px; height: 280px; background: #5FD6B5"></div></div>
+<div class="media" style="position: relative; border-radius: 12px; box-shadow: 0 0 0 1px var(--ring), 0 2px 16px var(--shade-16), 0 2px 9px var(--shade-3), 0 2px 3px var(--shade-3)"><Pic name="chart-result" alt="The SQL editor with a monthly revenue query and its result rows" sizes="(max-width: 900px) 92vw, min(776px, 60vw)" /><video data-loop="chart" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video></div>
+</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h3 style="margin: 0; font-size: clamp(22px, 5.8vw, 28px); line-height: 1.2; font-weight: 450; letter-spacing: -0.02em; color: var(--ink)">Open anything from the keyboard</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--muted)">Press Ctrl+P, type a few letters and go straight to a table, a saved query or a command.</p>
+</div>
+<div style="flex: 2 1 520px; min-width: 0; position: relative; background: var(--panel); border-radius: 20px; padding: clamp(24px, 6vw, 88px) clamp(16px, 6vw, 120px); box-sizing: border-box">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; border-radius: inherit; overflow: hidden;"><div class="orb" style="left: 6%; top: 10%; width: 260px; height: 260px; background: #498FFF"></div><div class="orb" style="left: 56%; top: 40%; width: 280px; height: 280px; background: #FF7A7A"></div><div class="orb" style="left: 30%; top: 60%; width: 220px; height: 220px; background: #FFBC74"></div></div>
+<div style="position: relative; max-width: 586px; margin-inline: auto; box-sizing: border-box; padding: 12px; border-radius: 22px; background: var(--glass-plate); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-ring), 0 8px 32px var(--ring), inset 0 1px 0 var(--glass-inset)"><Pic name="open-anything-popup" alt="The Open Anything pop-up with ord typed and the orders table as the first match" sizes="(max-width: 760px) 80vw, 560px" style="display: block; width: 100%; height: auto; border-radius: 12px" /></div>
+</div>
+</div>
+</section>
+
+<section id="safety" style="max-width: 1400px; margin: 0 auto; padding-inline: clamp(20px, 4.5vw, 64px); box-sizing: border-box; padding-top: clamp(80px, 11vw, 136px)">
+<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-end; justify-content: space-between">
+<h2 style="margin: 0; font-size: clamp(28px, 7.4vw, 40px); line-height: 1.15; font-weight: 450; letter-spacing: -0.03em; color: var(--ink); max-width: 780px"><span class="sweep" data-sweep="">It asks first. A production database should never be changed by accident.</span></h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 420px">Safety in Rowan is a set of plain, visible checks, not a setting buried three menus deep.</p>
+</div>
+<div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 16px">
+<div class="glow" style="--gc: #FF8FC7; flex: 1 1 300px; min-width: 0; background: var(--card); border: 1px solid var(--hairline); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column">
+<div style="background: var(--safety-well); height: 220px; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box"><Pic name="safe-mode-menu-menu" alt="The Safe Mode menu" sizes="175px" style="display: block; max-width: 100%; width: 175px; height: auto; max-height: 172px; object-fit: contain; filter: drop-shadow(0 8px 24px var(--drop))" /></div>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--heading)">Safe Mode</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted)">Five levels, from Silent Mode to Safe Mode 2. Pick how careful Rowan should be on each connection.</p></div>
+</div>
+<div class="glow" style="--gc: #FFE27A; flex: 1 1 300px; min-width: 0; background: var(--card); border: 1px solid var(--hairline); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column">
+<div style="background: var(--safety-well); height: 220px; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box"><Pic name="send-confirmation-dialog" alt="The confirmation dialog shown before sending changes" sizes="340px" style="display: block; max-width: 100%; width: 340px; height: auto; max-height: 172px; object-fit: contain; filter: drop-shadow(0 8px 24px var(--drop))" /></div>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--heading)">A password before it sends</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted)">In Safe Mode 2, Rowan shows the statement and asks for the database password before it is sent.</p></div>
+</div>
+<div class="glow" style="--gc: #498FFF; flex: 1 1 300px; min-width: 0; background: var(--card); border: 1px solid var(--hairline); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column">
+<div style="background: var(--safety-well); height: 220px; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box"><Pic name="pending-changes-popover" alt="The Pending Changes preview" sizes="340px" style="display: block; max-width: 100%; width: 340px; height: auto; max-height: 172px; object-fit: contain; filter: drop-shadow(0 8px 24px var(--drop))" /></div>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--heading)">See the SQL, then decide</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted)">Pending Changes lists every staged statement so you can read it before you commit.</p></div>
+</div>
+</div>
+</section>
+
+<section id="tools" style="max-width: 1400px; margin: 0 auto; padding-inline: clamp(20px, 4.5vw, 64px); box-sizing: border-box; padding-top: clamp(80px, 11vw, 136px)">
+<div style="max-width: 760px"><h2 style="margin: 0; font-size: clamp(28px, 7.4vw, 40px); line-height: 1.15; font-weight: 450; letter-spacing: -0.03em; color: var(--ink)"><span class="sweep" data-sweep="">And the tools you would otherwise open another app for</span></h2></div>
+<div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 16px">
+<div class="glow" style="--gc: #498FFF; flex: 1 1 420px; min-width: 0; background: var(--panel); border-radius: 20px; padding: clamp(20px, 3vw, 32px); box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--heading)">Charts</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted)">Bar, line and pie charts straight from a query result.</p></div>
+<div style="margin-top: auto; aspect-ratio: 16 / 9; background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--ring), 0 2px 16px var(--shade-16), 0 2px 9px var(--shade-3), 0 2px 3px var(--shade-3)"><Pic name="bar-chart-chart" alt="A bar chart of monthly revenue" sizes="(max-width: 900px) 85vw, 524px" style="display: block; width: 100%; height: 100%; object-fit: contain; padding: 20px; box-sizing: border-box" /></div>
+</div>
+<div class="glow" style="--gc: #5FD6B5; flex: 1 1 420px; min-width: 0; background: var(--panel); border-radius: 20px; padding: clamp(20px, 3vw, 32px); box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--heading)">Diagram</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted)">See a table and its columns laid out as a diagram.</p></div>
+<div style="margin-top: auto; aspect-ratio: 16 / 9; background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--ring), 0 2px 16px var(--shade-16), 0 2px 9px var(--shade-3), 0 2px 3px var(--shade-3)"><Pic name="diagram-canvas" alt="The diagram view of the orders table" sizes="(max-width: 900px) 85vw, 564px" style="display: block; width: 100%; height: 100%; object-fit: contain" /></div>
+</div>
+<div class="glow" style="--gc: #FFBC74; flex: 1 1 420px; min-width: 0; background: var(--panel); border-radius: 20px; padding: clamp(20px, 3vw, 32px); box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--heading)">Metrics Board</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted)">Keep the queries you check every day on one board.</p></div>
+<div style="margin-top: auto; aspect-ratio: 16 / 9; background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--ring), 0 2px 16px var(--shade-16), 0 2px 9px var(--shade-3), 0 2px 3px var(--shade-3)"><Pic name="metrics-board-board" alt="The Metrics Board with several charts" sizes="(max-width: 900px) 85vw, 564px" style="display: block; width: 100%; height: 100%; object-fit: contain" /></div>
+</div>
+<div class="glow" style="--gc: #FF7A7A; flex: 1 1 420px; min-width: 0; background: var(--panel); border-radius: 20px; padding: clamp(20px, 3vw, 32px); box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--heading)">Export and backup</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted)">Export a table or a result, or back up a database with the PostgreSQL tools that ship in the box.</p></div>
+<div style="margin-top: auto; aspect-ratio: 16 / 9; background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--ring), 0 2px 16px var(--shade-16), 0 2px 9px var(--shade-3), 0 2px 3px var(--shade-3)"><Pic name="export-sheet" alt="The Export sheet with format and column choices" sizes="(max-width: 900px) 85vw, 564px" style="display: block; width: 100%; height: 100%; object-fit: contain" /></div>
+</div>
+</div>
+</section>
+
+<section id="download" style="max-width: 1400px; margin: 0 auto; padding-inline: clamp(20px, 4.5vw, 64px); box-sizing: border-box; padding-top: clamp(80px, 11vw, 136px)">
+<div style="position: relative; background: var(--panel); border-radius: 20px; padding: clamp(28px, 5vw, 72px); box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: center">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; border-radius: inherit; overflow: hidden;"><div class="orb" style="left: 52%; top: -10%; width: 380px; height: 380px; background: #498FFF"></div><div class="orb" style="left: 74%; top: 40%; width: 320px; height: 320px; background: #FF7A7A"></div><div class="orb" style="left: 40%; top: 50%; width: 300px; height: 300px; background: #FFBC74"></div></div>
+<div style="position: relative; flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px; align-items: flex-start">
+<h2 style="margin: 0; font-size: clamp(28px, 7.4vw, 40px); line-height: 1.15; font-weight: 450; letter-spacing: -0.03em; color: var(--ink)"><span class="sweep" data-sweep="">Free, open source, and ready to unzip.</span></h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 440px">No installer and no account. Download the zip, unzip it anywhere and run rowan.exe.</p>
+<a href="https://github.com/jeffreyfrederick/rowan/releases/latest" style="display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 28px; border-radius: 999px; background: var(--ink); border: 1px solid var(--ink); color: var(--panel); font-size: 16px; font-weight: 500; text-decoration: none">Download Rowan 0.1.0</a>
+</div>
+<div style="position: relative; flex: 1 1 320px; min-width: 0; border-radius: 28px; padding: 28px; box-sizing: border-box; background: var(--glass); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-ring), 0 8px 32px var(--ring), inset 0 1px 0 var(--glass-inset); display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.5">
+<div style="display: flex; justify-content: space-between; gap: 16px"><span style="color: var(--muted-glass)">File</span><span style="text-align: right; overflow-wrap: anywhere">Rowan-0.1.0-windows-x86_64.zip</span></div>
+<div style="height: 1px; background: var(--hairline)"></div>
+<div style="display: flex; justify-content: space-between; gap: 16px"><span style="color: var(--muted-glass)">Size</span><span>27.6 MB</span></div>
+<div style="height: 1px; background: var(--hairline)"></div>
+<div style="display: flex; justify-content: space-between; gap: 16px"><span style="color: var(--muted-glass)">License</span><span>MIT or Apache 2.0</span></div>
+<div style="height: 1px; background: var(--hairline)"></div>
+<div style="display: flex; justify-content: space-between; gap: 16px"><span style="color: var(--muted-glass)">Checksum</span><a href="https://github.com/jeffreyfrederick/rowan/releases/latest" style="font-weight: 500; text-decoration: none">SHA-256 on the release page</a></div>
+<p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted-glass)">The app is not code-signed yet, so Windows may show a SmartScreen notice the first time. The guide explains what to click.</p>
+</div>
+</div>
+</section>
+</main>
+
+<footer style="max-width: 1400px; margin: 0 auto; padding-inline: clamp(20px, 4.5vw, 64px); box-sizing: border-box; padding-top: 96px; padding-bottom: 80px">
+<div style="display: flex; flex-wrap: wrap; gap: 40px 64px; justify-content: space-between">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 500"><img src={mark.src} alt="" width="28" height="28" style="width: 28px; height: 28px; display: block">Rowan</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted); max-width: 300px">A PostgreSQL client for Windows by Jeffrey Scott Frederick.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 32px 80px">
+<div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px; font-weight: 500"><span style="font-size: 13px; font-weight: 400; color: var(--muted)">Product</span><a href="https://github.com/jeffreyfrederick/rowan/releases/latest" style="text-decoration: none">Download</a><a href="https://jeffreyscottfrederick.com/rowan/guide/" style="text-decoration: none">Guide</a><a href="https://github.com/jeffreyfrederick/rowan/releases" style="text-decoration: none">Changelog</a></div>
+<div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px; font-weight: 500"><span style="font-size: 13px; font-weight: 400; color: var(--muted)">Source</span><a href="https://github.com/jeffreyfrederick/rowan" style="text-decoration: none">GitHub</a><a href="https://github.com/jeffreyfrederick/rowan/issues" style="text-decoration: none">Report a bug</a></div>
+<div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px; font-weight: 500"><span style="font-size: 13px; font-weight: 400; color: var(--muted)">More</span><a href="https://jeffreyscottfrederick.com/" style="text-decoration: none">All projects</a><a href="https://jeffreyscottfrederick.com/cartwave/" style="text-decoration: none">Cartwave</a><a href="https://jeffreyscottfrederick.com/glazeline/" style="text-decoration: none">Glazeline</a></div>
+</div>
+</div>
+<p style="margin: 56px 0 0; font-size: 14px; color: var(--muted)">© 2026 Jeffrey Scott Frederick. PostgreSQL is a trademark of the PostgreSQL Community Association of Canada; Rowan is not affiliated with it.</p>
+</footer>
+</div>
+<script is:inline>
+(() => {
+  const root = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  // The theme: the system's, or the visitor's choice (see the script in <head>).
+  const themes = window.rowanTheme;
+  const isDark = () => (themes ? themes.dark() : dark.matches);
+  const phone = matchMedia('(max-width: 760px)');
+
+  // The first screen is one window tall (CSS falls back to 100svh).
+  const setFs = () => root.style.setProperty('--fs', innerHeight + 'px');
+  setFs();
+  addEventListener('resize', setFs);
+
+  // The peek: 0 at the top of the page, 1 after half a screen of scrolling.
+  let peekRaf = 0;
+  const setPeek = () => {
+    if (peekRaf) return;
+    peekRaf = requestAnimationFrame(() => {
+      peekRaf = 0;
+      const p = Math.max(0, Math.min(1, scrollY / (innerHeight * 0.5)));
+      root.style.setProperty('--peek', p.toFixed(3));
+    });
+  };
+  setPeek();
+  addEventListener('scroll', setPeek, { passive: true });
+  addEventListener('resize', setPeek);
+
+  // Orbs lean toward the pointer; the hover glow follows it.
+  let moveRaf = 0;
+  addEventListener('pointermove', (e) => {
+    const g = e.target instanceof Element ? e.target.closest('.glow') : null;
+    if (g) {
+      const r = g.getBoundingClientRect();
+      g.style.setProperty('--gx', (e.clientX - r.left).toFixed(0) + 'px');
+      g.style.setProperty('--gy', (e.clientY - r.top).toFixed(0) + 'px');
+    }
+    if (reduced.matches || moveRaf) return;
+    const x = (e.clientX / innerWidth) * 2 - 1;
+    const y = (e.clientY / Math.min(innerHeight, 1100)) * 2 - 1;
+    moveRaf = requestAnimationFrame(() => {
+      moveRaf = 0;
+      root.style.setProperty('--mx', Math.max(-1, Math.min(1, x)).toFixed(3));
+      root.style.setProperty('--my', Math.max(-1, Math.min(1, y)).toFixed(3));
+    });
+  }, { passive: true });
+
+  // Heading sweeps: once, when 60% of the heading is on screen.
+  const sweeps = document.querySelectorAll('[data-sweep]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.setAttribute('data-on', ''); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -18% 0px', threshold: 0.6 });
+    sweeps.forEach((el) => io.observe(el));
+  } else {
+    sweeps.forEach((el) => el.setAttribute('data-on', ''));
+  }
+
+  // Loops: silent, only while on screen, never with reduced motion. The file
+  // matches the theme, and phones get the half-size one.
+  const loops = [...document.querySelectorAll('video[data-loop]')];
+  // The hero comes in a desktop and a phone size; the chart in one.
+  const want = (v) => {
+    const theme = isDark() ? 'dark' : 'light';
+    if (v.dataset.loop !== 'scroll') return `/rowan/media/${v.dataset.loop}-${theme}`;
+    return `/rowan/media/scroll-${theme}-${phone.matches ? 'phone' : 'desktop'}`;
+  };
+  // The stills, the text and its font paint first: no loop is fetched until
+  // the page has finished loading.
+  let loaded = document.readyState === 'complete';
+  const visible = new Set();
+  const update = (v) => {
+    if (reduced.matches) {
+      v.pause();
+      v.classList.remove('on');
+      return;
+    }
+    // A loop off screen in the other theme or size hides until it is replaced.
+    if (v.dataset.src && v.dataset.src !== want(v)) v.classList.remove('on');
+    if (!loaded || !visible.has(v) || document.hidden) {
+      v.pause();
+      return;
+    }
+    // The file is chosen, and fetched, only once the loop is on screen.
+    const base = want(v);
+    if (v.dataset.src !== base) {
+      v.dataset.src = base;
+      v.classList.remove('on');
+      v.innerHTML = `<source src="${base}.webm" type="video/webm"><source src="${base}.mp4" type="video/mp4">`;
+      v.load();
+    }
+    v.play().catch(() => {});
+  };
+  loops.forEach((v) => v.addEventListener('playing', () => v.classList.add('on')));
+  if ('IntersectionObserver' in window) {
+    const lo = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) visible.add(en.target); else visible.delete(en.target);
+        update(en.target);
+      });
+    }, { threshold: 0.1 });
+    loops.forEach((v) => lo.observe(v));
+  }
+  const all = () => loops.forEach(update);
+  [reduced, dark, phone].forEach((m) => m.addEventListener('change', all));
+  document.addEventListener('visibilitychange', all);
+  if (!loaded) addEventListener('load', () => { loaded = true; all(); }, { once: true });
+
+  // The light/dark switch, shown only when this script runs. On: dark.
+  const toggle = document.querySelector('.theme');
+  if (themes && toggle) {
+    const sync = () => toggle.setAttribute('aria-checked', String(isDark()));
+    sync();
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => { themes.choose(isDark() ? 'light' : 'dark'); sync(); all(); });
+    dark.addEventListener('change', sync);
+  }
+})();
+</script>
+  </body>
+</html>

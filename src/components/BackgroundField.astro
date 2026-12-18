@@ -1,0 +1,147 @@
+---
+/**
+ * Decorative perspective grid fixed behind the page.
+ *
+ * With JavaScript, `field-canvas.ts` animates the grid on a viewport-sized
+ * canvas and walks it down the design's long mesh as the page scrolls. Four
+ * reduced-resolution strips, blurred with CSS, recreate the frosted left side.
+ *
+ * Without JavaScript (or before the first frame), a static SVG of the resting
+ * grid is shown instead. Narrow screens drop the frost and soften the grid.
+ */
+const frost = [
+  // left / width as % of the viewport; CSS blur; feathering as [position, alpha] stops across
+  // the strip; backing-store scale; whether grid numbers are drawn (only the lightest blur, as
+  // in the design)
+  { left: 0, width: 48, blur: 27.6, fade: [[0, 1], [0.7083, 1], [1, 0]], res: 0.35 },
+  { left: 30, width: 28, blur: 13.6, fade: [[0.1429, 0], [0.6429, 1], [1, 0]], res: 0.5 },
+  { left: 46, width: 20, blur: 6.3, fade: [[0.1, 0], [0.6, 1], [1, 0]], res: 0.5 },
+  { left: 56, width: 18, blur: 2, fade: [[0.1111, 0], [0.5556, 1], [1, 0]], res: 1, labels: true },
+];
+
+// /field.svg is a build route rather than a file Vite can resolve from CSS, so
+// its URL is handed to the stylesheet as a custom property.
+const fieldImage = "--field-image: url('/field.svg')";
+---
+
+<div class="field" data-field aria-hidden="true" style={fieldImage}>
+  <div class="field__fallback"></div>
+  <canvas class="field__sharp"></canvas>
+  {
+    frost.map((s) => (
+      <div class="field__frost" style={`--left:${s.left};--width:${s.width};--blur:${s.blur}px`}>
+        <canvas data-res={s.res} data-fade={JSON.stringify(s.fade)} data-labels={s.labels ? '' : undefined} />
+      </div>
+    ))
+  }
+  <div class="field__scrim"></div>
+</div>
+
+<script>
+  import { startField } from '../scripts/field-canvas';
+
+  const root = document.querySelector<HTMLElement>('[data-field]');
+  // The page-opening droplet plays with the intro, on the home page.
+  if (root) startField(root, { drop: document.documentElement.classList.contains('has-intro') });
+</script>
+
+<style>
+  /*
+   * How "frosted" the left side is, 0–1. Registered so it can be animated:
+   * on the home page it eases in once the opening veil lifts, turning a
+   * uniformly sharp grid into the frosted column.
+   */
+  @property --glass {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+  }
+
+  :global(.js.has-intro) .field {
+    animation: glass-in 0.9s cubic-bezier(0.4, 0, 0.4, 1) var(--intro-hold) both;
+  }
+  @keyframes glass-in {
+    from {
+      --glass: 0;
+    }
+    to {
+      --glass: 1;
+    }
+  }
+
+  .field {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .field__fallback {
+    position: absolute;
+    inset: 0;
+    background: var(--field-image) center top / cover no-repeat;
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.35), #000 74%);
+  }
+  .field.is-live .field__fallback {
+    display: none;
+  }
+
+  .field canvas {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    display: block;
+  }
+  .field:not(.is-live) canvas {
+    visibility: hidden;
+  }
+
+  .field__sharp {
+    left: 0;
+    width: 100%;
+    /* Hidden under the frost on the left; fully visible while the glass is clear. */
+    --sharp-left: rgb(0 0 0 / calc(1 - var(--glass)));
+    mask-image: linear-gradient(to right, var(--sharp-left) 0%, var(--sharp-left) 66%, #000 74%);
+  }
+
+  /*
+   * A frost strip is a window onto the grid, blurred and feathered at its
+   * edges. The feathering is painted into the canvas by the script rather than
+   * applied with a CSS mask: Firefox draws a masked, blurred layer as a
+   * hard-edged box, which showed up as seams and blocky aliasing.
+   */
+  .field__frost {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--left) * 1%);
+    width: calc(var(--width) * 1%);
+    overflow: hidden;
+    opacity: var(--glass);
+  }
+  .field__frost canvas {
+    left: 0;
+    width: 100%;
+    filter: blur(var(--blur));
+  }
+
+  .field__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, rgb(3 3 5 / 0.16) 0%, rgb(3 3 5 / 0.1) 45%, rgb(3 3 5 / 0) 75%);
+    opacity: var(--glass);
+  }
+
+  /* Narrow screens: no blur layers; a single softened grid that stays behind the text. */
+  @media (max-width: 720px) {
+    .field__frost {
+      display: none;
+    }
+    .field__sharp,
+    .field__fallback {
+      mask-image: none;
+      opacity: 0.45;
+    }
+  }
+</style>

@@ -1,0 +1,430 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Chip from '../components/Chip.astro';
+import EntryList from '../components/EntryList.astro';
+import SectionLabel from '../components/SectionLabel.astro';
+import ProjectRow from '../components/ProjectRow.astro';
+import ArticleRow from '../components/ArticleRow.astro';
+import { site, linkTo } from '../data/site';
+import { featuredProjects } from '../data/projects';
+import { getArticles } from '../lib/articles';
+
+const latestArticles = (await getArticles()).slice(0, 3);
+
+/**
+ * Sparks thrown from the triangle's tip when it hits the ground: direction in
+ * degrees (0 = right, -90 = straight up), how far it flies (px) and streak
+ * length (px). Fanned up and out, with a couple skimming along the ground.
+ */
+const sparks = [
+  { a: -3, d: 104, l: 15 },
+  { a: -14, d: 88, l: 13 },
+  { a: -26, d: 116, l: 16 },
+  { a: -39, d: 80, l: 12 },
+  { a: -51, d: 100, l: 14 },
+  { a: -63, d: 72, l: 11 },
+  { a: -76, d: 94, l: 13 },
+  { a: -90, d: 66, l: 10 },
+  { a: -104, d: 90, l: 13 },
+  { a: -117, d: 74, l: 11 },
+  { a: -129, d: 102, l: 14 },
+  { a: -141, d: 82, l: 12 },
+  { a: -154, d: 112, l: 16 },
+  { a: -166, d: 86, l: 13 },
+  { a: -177, d: 98, l: 15 },
+];
+---
+
+<BaseLayout current="home" contactNumber="03" intro>
+  <section id="top" class="section hero" aria-labelledby="hero-title">
+    <div class="hero__inner column">
+      <p class="hero__byline intro-item">
+        <span class="hero__name">{site.name}</span>
+        <span class="hero__role">{site.role}</span>
+      </p>
+      <h1 id="hero-title" class="hero__title intro-item">I design and engineer open source software.</h1>
+      <p class="hero__lede intro-item">
+        Every app I create is free and open source. A free feature is never moved behind a paywall; anything paid
+        is an optional extra. Sponsors, donations and support are always welcome.
+      </p>
+      <ul class="hero__actions intro-item" role="list">
+        <li><Chip href="#projects" icon="projects">Projects</Chip></li>
+        <li><Chip href="#contact" icon="mail">Contact</Chip></li>
+        <li><Chip href={linkTo(site.support, 'support')} icon="support" special target="_blank" rel="noopener">Support Me</Chip></li>
+        <li><Chip href={linkTo(site.github, 'github')} icon="github" rel="me">GitHub</Chip></li>
+      </ul>
+    </div>
+    <span class="hero__sparks" aria-hidden="true">
+      {sparks.map((s) => <span class="hero__spark" style={`--a:${s.a}deg;--d:${s.d}px;--l:${s.l}px`} />)}
+    </span>
+    <a class="hero__drop" href="#projects" aria-label="Scroll to projects">
+      <span class="hero__drop-shape">
+        <svg aria-hidden="true" width="16" height="14" viewBox="0 0 16 14" fill="none">
+          <path d="M1.2 1.2h13.6L8 12.8z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+        </svg>
+      </span>
+    </a>
+  </section>
+
+  <section id="projects" class="section" aria-labelledby="projects-label">
+    <EntryList viewAllHref="/projects/" viewAllLabel="projects">
+      <SectionLabel slot="heading" number="01" id="projects-label">Latest Projects</SectionLabel>
+      {featuredProjects.map((project) => <ProjectRow project={project} />)}
+    </EntryList>
+  </section>
+
+  <section id="articles" class="section" aria-labelledby="articles-label">
+    <EntryList viewAllHref="/articles/" viewAllLabel="articles">
+      <SectionLabel slot="heading" number="02" id="articles-label">Latest Articles</SectionLabel>
+      {latestArticles.map((article) => <ArticleRow article={article} />)}
+    </EntryList>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    position: relative;
+    /* When the scroll cue drops (after the hero has faded in), and when its nudges begin. */
+    --drop-at: calc(var(--intro-hold) + 0.9s);
+    --nudge-at: calc(var(--drop-at) + 1.5s);
+  }
+  .hero__inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-l);
+  }
+
+  /* Staggered entrance after the opening veil (see .intro-item in global.css). */
+  .hero__byline {
+    --intro-duration: 0.7s;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3xs);
+  }
+  .hero__name {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.05rem;
+    color: var(--color-text);
+  }
+  .hero__role {
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .hero__title {
+    --intro-delay: 0.12s;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--text-hero);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  .hero__lede {
+    --intro-delay: 0.32s;
+    max-width: 36rem;
+    font-size: var(--text-lede);
+    line-height: 1.75;
+    color: var(--color-lede);
+  }
+
+  .hero__actions {
+    --intro-delay: 0.5s;
+    --intro-duration: 0.75s;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: var(--space-2xs) 0 0;
+    list-style: none;
+  }
+
+  /*
+   * Scroll cue: an upside-down triangle at the foot of the first screen. As
+   * the hero finishes fading in, it drops from above and bounces hard off the
+   * bottom, squashing on each impact. (svh: the bottom of the visible screen,
+   * even with mobile browser bars showing.)
+   */
+  .hero__drop {
+    position: absolute;
+    top: calc(100svh - 4.5rem);
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-left: -1.375rem;
+    color: var(--color-muted);
+    transition: color var(--dur) var(--ease);
+  }
+  .hero__drop:hover {
+    color: var(--color-accent);
+  }
+  .hero__drop:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 50%;
+  }
+  .hero__drop-shape {
+    display: block;
+    line-height: 0;
+    transform-origin: 50% 100%;
+  }
+  .hero__drop svg {
+    display: block;
+    /*
+     * Fades out as the page scrolls, while the back-to-top triangle fades in
+     * in the same spot (both driven by BackToTop.astro). Once fully faded it's
+     * hidden, so it can't be clicked or focused while invisible.
+     */
+    opacity: var(--top-fade, 1);
+  }
+  :global(html[data-scroll='past']) .hero__drop {
+    visibility: hidden;
+  }
+
+  /*
+   * After the drop lands, a smaller hop repeats every few seconds as a nudge
+   * to scroll. The nudge is listed last, so while it runs it takes over the
+   * transform; before it starts, the landed drop holds its final frame.
+   */
+  :global(.js) .hero__drop {
+    animation:
+      drop-fall 1.5s var(--drop-at) both,
+      drop-nudge 4s var(--nudge-at) infinite;
+  }
+  :global(.js) .hero__drop-shape {
+    animation:
+      drop-squash 1.5s var(--drop-at) both,
+      drop-nudge-squash 4s var(--nudge-at) infinite;
+  }
+
+  /* Falls under gravity (ease-in), rebounds (ease-out), each bounce lower than the last. */
+  @keyframes drop-fall {
+    /* Starts at the very top of the screen, behind the navbar (the cue sits 4.5rem above the bottom). */
+    0% {
+      opacity: 0;
+      transform: translateY(calc(4.5rem - 100svh));
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    /* Hidden only while waiting for its cue, so it doesn't show through the glass. */
+    0.1% {
+      opacity: 1;
+    }
+    38% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+    }
+    58% {
+      transform: translateY(-5.5rem);
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    74% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+    }
+    84% {
+      transform: translateY(-1.6rem);
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    92% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+    }
+    96% {
+      transform: translateY(-0.4rem);
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Squash flat on each impact, springing back as it leaves the ground. */
+  @keyframes drop-squash {
+    0%,
+    36%,
+    44%,
+    72%,
+    79%,
+    91%,
+    96%,
+    100% {
+      transform: none;
+    }
+    38% {
+      transform: scale(1.45, 0.55);
+    }
+    74% {
+      transform: scale(1.25, 0.75);
+    }
+    92% {
+      transform: scale(1.1, 0.9);
+    }
+  }
+
+  /* The nudge: rest for three seconds, then a quick hop and a small rebound. */
+  @keyframes drop-nudge {
+    0%,
+    75% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+    }
+    83% {
+      transform: translateY(-1.5rem);
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    90% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+    }
+    94% {
+      transform: translateY(-0.35rem);
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    97%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes drop-nudge-squash {
+    0%,
+    75%,
+    77%,
+    88.5%,
+    92.5%,
+    96%,
+    98.5%,
+    100% {
+      transform: none;
+    }
+    /* Crouch before the hop, squash on landing. */
+    76% {
+      transform: scale(1.12, 0.88);
+    }
+    90% {
+      transform: scale(1.25, 0.75);
+    }
+    97% {
+      transform: scale(1.06, 0.94);
+    }
+  }
+
+  /*
+   * Sparks: short amber streaks at the triangle's tip, on the ground. They sit
+   * beside the triangle rather than inside it so they stay put while it
+   * rebounds. Each flies out along its own angle and burns out. They run on
+   * the same clock as the bounce, so they fire on every impact: a big burst
+   * on the first landing, smaller ones on the rebounds, and a faint flicker
+   * on each nudge.
+   */
+  .hero__sparks {
+    position: absolute;
+    /* The tip: the cue's centre plus the triangle's half-height. */
+    top: calc(100svh - 4.5rem + 1.375rem + 6px);
+    left: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    opacity: var(--top-fade, 1);
+  }
+  .hero__spark {
+    position: absolute;
+    top: -0.75px;
+    left: 0;
+    width: var(--l);
+    height: 1.5px;
+    border-radius: 1px;
+    /* Bright head, fading tail. */
+    background: linear-gradient(to right, transparent, var(--color-accent) 70%, #fff3dc);
+    box-shadow: 0 0 6px rgb(224 180 113 / 0.7);
+    transform-origin: 0 50%;
+    opacity: 0;
+  }
+  :global(.js) .hero__spark {
+    animation:
+      spark-drop 1.5s var(--drop-at) both,
+      spark-nudge 4s var(--nudge-at) infinite;
+  }
+
+  /* Impacts at 38%, 74% and 92% of the drop, matching drop-fall. */
+  @keyframes spark-drop {
+    0%,
+    37.9% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(0) scaleX(0.3);
+    }
+    38% {
+      opacity: 1;
+      transform: rotate(var(--a)) translateX(2px) scaleX(1.4);
+      animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+    }
+    60% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(var(--d)) scaleX(0.2);
+    }
+    60.1%,
+    73.9% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(0) scaleX(0.3);
+    }
+    74% {
+      opacity: 0.75;
+      transform: rotate(var(--a)) translateX(2px) scaleX(0.95);
+      animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+    }
+    83% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(calc(var(--d) * 0.48)) scaleX(0.2);
+    }
+    83.1%,
+    91.9% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(0) scaleX(0.3);
+    }
+    92% {
+      opacity: 0.5;
+      transform: rotate(var(--a)) translateX(2px) scaleX(0.65);
+      animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+    }
+    97%,
+    100% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(calc(var(--d) * 0.26)) scaleX(0.2);
+    }
+  }
+
+  /* The nudge lands at 90% of its cycle, matching drop-nudge: a faint, short flicker. */
+  @keyframes spark-nudge {
+    0%,
+    89.9% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(0) scaleX(0.3);
+    }
+    90% {
+      opacity: 0.45;
+      transform: rotate(var(--a)) translateX(2px) scaleX(0.65);
+      animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+    }
+    96%,
+    100% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(calc(var(--d) * 0.32)) scaleX(0.2);
+    }
+  }
+
+  /* Not enough room under the hero content on very short screens. */
+  @media (max-height: 560px) {
+    .hero__drop,
+    .hero__sparks {
+      display: none;
+    }
+  }
+</style>

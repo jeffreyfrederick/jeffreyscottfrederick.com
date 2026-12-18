@@ -1,0 +1,300 @@
+---
+/**
+ * Sticky top bar. Wide screens show the inline nav and the "contact" and
+ * "support me" chips; narrow screens collapse all of them into a native
+ * popover menu (no framework, and
+ * Escape / outside-click dismissal come from the browser).
+ */
+import Chip from './Chip.astro';
+import Icon from './Icon.astro';
+import { nav, site, linkTo, type NavItem } from '../data/site';
+
+type Props = { current?: 'home' | 'projects' | 'articles' };
+const { current } = Astro.props;
+// The section's own page (e.g. /articles/) is the current page; anything
+// inside it (an article) is marked as being within that section.
+const path = Astro.url.pathname;
+const currentFor = (item: NavItem) =>
+  item.section && item.section === current ? (item.href === path ? 'page' : 'true') : undefined;
+// A link to the page you're already on scrolls to the top instead of
+// reloading it (which would also replay the home page's intro). #main is
+// focusable, so keyboard focus moves to the top of the content too.
+// (scroll-to-top.ts keeps "#main" out of the address bar.)
+const onPage = (href: string) => (href === path ? '#main' : href);
+const toTop = (href: string) => (href === path ? '' : undefined);
+const homeHref = onPage('/');
+const supportHref = linkTo(site.support, 'support');
+// Every page ends with the contact footer, so this stays on the current page.
+const contactHref = '#contact';
+---
+
+<header class="site-header">
+  <a class="brand" href={homeHref} data-to-top={toTop('/')}>
+    <span class="brand__name">{site.name}</span>
+    <span class="brand__tagline">{site.tagline}</span>
+  </a>
+
+  <nav class="nav" aria-label="Primary">
+    <ul class="nav__list" role="list">
+      {
+        nav.map((item) => (
+          <li>
+            <a
+              class="nav__link"
+              href={onPage(item.href)}
+              data-to-top={toTop(item.href)}
+              aria-current={currentFor(item)}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <div class="header-actions">
+    <Chip href={contactHref} icon="mail">Contact</Chip>
+    <Chip href={supportHref} icon="support" special target="_blank" rel="noopener">Support Me</Chip>
+  </div>
+
+  <button class="menu-toggle" type="button" popovertarget="site-menu">
+    <Icon name="menu" />
+    <span>menu</span>
+  </button>
+
+  <nav id="site-menu" class="menu" popover aria-label="Primary (mobile)">
+    <ul class="menu__list" role="list">
+      {
+        nav.map((item) => (
+          <li>
+            <a
+              class="menu__link"
+              href={onPage(item.href)}
+              data-to-top={toTop(item.href)}
+              aria-current={currentFor(item)}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+      <li>
+        <a class="menu__link" href={contactHref}>Contact</a>
+      </li>
+      <li>
+        <a class="menu__link" href={supportHref} target="_blank" rel="noopener">Support Me</a>
+      </li>
+    </ul>
+    <button class="menu__close" type="button" popovertarget="site-menu" popovertargetaction="hide">
+      close
+    </button>
+  </nav>
+</header>
+
+<script>
+  // Same-page anchor links (e.g. #contact) don't unload the page, so the
+  // popover would stay open over the section the visitor just jumped to.
+  const menu = document.getElementById('site-menu');
+  menu?.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a')) menu.hidePopover();
+  });
+</script>
+
+<style>
+  .site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    /*
+     * Three columns with equal outer tracks, so the nav sits at the exact
+     * centre of the screen. If one side's content is wider than its share
+     * (narrow screens), that track grows to fit and the nav gives way rather
+     * than overlapping it.
+     */
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    align-items: center;
+    gap: var(--space-m);
+    padding: 1.1rem var(--gutter);
+  }
+  /*
+   * Frosted glass bar: whatever scrolls beneath is blurred and dimmed. It lives
+   * on a pseudo-element so the blur doesn't become the containing block for
+   * anything inside the header.
+   */
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgb(3 3 5 / 0.55);
+    backdrop-filter: blur(18px) saturate(1.2);
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    .site-header::before {
+      background: rgb(3 3 5 / 0.92);
+    }
+  }
+
+  .brand {
+    grid-column: 1;
+    justify-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    text-decoration: none;
+  }
+  .brand__name {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+    transition: color var(--dur) var(--ease);
+  }
+  .brand:hover .brand__name {
+    color: var(--color-accent);
+  }
+  .brand__tagline {
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    line-height: 1.4;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .nav {
+    grid-column: 2;
+  }
+  .nav__list {
+    display: flex;
+    align-items: center;
+    gap: var(--space-l);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nav__link,
+  .menu__link {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: var(--tracking-chip);
+    text-transform: lowercase;
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease);
+  }
+  .nav__link:hover,
+  .menu__link:hover,
+  .nav__link[aria-current],
+  .menu__link[aria-current] {
+    color: var(--color-text);
+  }
+  /* Active page: a small amber dot, so state isn't carried by color alone. */
+  .nav__link[aria-current]::before,
+  .menu__link[aria-current]::before {
+    content: '';
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+
+  .header-actions,
+  .menu-toggle {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+  }
+
+  .menu-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: var(--tracking-chip);
+    cursor: pointer;
+    transition:
+      color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease);
+  }
+  .menu-toggle:hover {
+    color: var(--color-text);
+    border-color: var(--color-accent-line);
+  }
+
+  /* Popover menu (narrow screens only). */
+  .menu {
+    position: fixed;
+    inset: 4.4rem var(--gutter) auto auto;
+    width: min(16rem, calc(100vw - 2 * var(--gutter)));
+    margin: 0;
+    padding: var(--space-2xs) var(--space-m) var(--space-m);
+    border: 1px solid var(--color-hairline);
+    border-radius: 0.5rem;
+    background: var(--color-background);
+    color: var(--color-text);
+  }
+  .menu::backdrop {
+    background: rgb(3 3 5 / 0.6);
+  }
+  .menu__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .menu__list li + li {
+    border-top: 1px solid var(--color-hairline);
+  }
+  .menu__link {
+    min-height: 3rem;
+    font-size: 0.78rem;
+  }
+  .menu__close {
+    width: 100%;
+    min-height: 2.75rem;
+    margin-top: var(--space-2xs);
+    border: 1px solid var(--color-hairline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .menu__close:hover {
+    color: var(--color-text);
+  }
+
+  @media (max-width: 720px) {
+    .nav,
+    .header-actions {
+      display: none;
+    }
+    .menu-toggle {
+      display: inline-flex;
+    }
+  }
+</style>

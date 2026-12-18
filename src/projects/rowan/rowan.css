@@ -1,0 +1,223 @@
+/*
+ * Rowan's page. Light and dark differ only in color and pictures; the colors
+ * are the custom properties below, light first, then the
+ * prefers-color-scheme: dark block. The six light colors (blue, coral, amber,
+ * mint, pink, yellow) are the same in both themes and only ever blurred light.
+ */
+:root {
+  color-scheme: light dark;
+  --page: #FFFFFF;
+  --ink: #1E1D1C;
+  --muted: #6B6862;
+  --muted-glass: #6B6862;
+  --heading: #0E0E10;
+  --panel: #F5F5F5;
+  --card: #FFFFFF;
+  --knob: #FFFFFF;
+  --knob-ring: #0000000F;
+  --safety-well: #F5F5F5A6;
+  --hairline: #00000014;
+  --ring: #0000000F;
+  --shade-16: #00000004;
+  --shade-3: #00000003;
+  --drop: #00000024;
+  --lift: #00000038;
+  --header: #FFFFFFA6;
+  --header-line: #0000000D;
+  --glass: #FFFFFF8C;
+  --glass-frame: #FFFFFF73;
+  --glass-plate: #FFFFFF66;
+  --glass-border: #FFFFFFCC;
+  --glass-ring: #0000000A;
+  --glass-inset: #FFFFFFE6;
+  --dots: #0000001A;
+  --sweep-faint: #0E0E101F;
+  --link: #0E0E10;
+  --link-hover: #6B6862;
+  --orb-blur: 80px;
+  --orb-opacity: .34;
+  --blob-opacity: .6;
+  --glow-opacity: .26;
+  /* The version chip: clear glass in light, smoked glass in dark. */
+  --chip-fill: linear-gradient(180deg, #FFFFFF80 0%, #FFFFFF26 48%, #FFFFFF40 100%);
+  --chip-border: #FFFFFFD9;
+  --chip-shadow: 0 0 0 1px #00000012, 0 14px 30px -10px #00000038, 0 4px 10px -4px #0000001F,
+    inset 0 1.5px 0 #FFFFFF, inset 0 -6px 10px -8px #FFFFFF99, inset 0 -1px 0 #0000001A;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0B0B0D;
+    --ink: #F5F5F5;
+    --muted: #A8A49D;
+    --muted-glass: #D9D5CE;
+    --heading: #FFFFFF;
+    --panel: #1A1A1D;
+    --card: #1E1E1E;
+    --knob: #3A3A3F;
+    --knob-ring: #FFFFFF26;
+    --safety-well: #1A1A1DA6;
+    --hairline: #FFFFFF21;
+    --ring: #FFFFFF17;
+    --shade-16: #00000033;
+    --shade-3: #00000000;
+    --drop: #00000080;
+    --lift: #00000099;
+    --header: #0B0B0DB3;
+    --header-line: #FFFFFF17;
+    --glass: #FFFFFF14;
+    --glass-frame: #FFFFFF12;
+    --glass-plate: #FFFFFF12;
+    --glass-border: #FFFFFF2B;
+    --glass-ring: #FFFFFF14;
+    --glass-inset: #FFFFFF33;
+    --dots: #FFFFFF24;
+    --sweep-faint: #FFFFFF2E;
+    --link: #FFFFFF;
+    --link-hover: #A8A49D;
+    --orb-blur: 90px;
+    --orb-opacity: .30;
+    --blob-opacity: .55;
+    --glow-opacity: .30;
+    --chip-fill: linear-gradient(180deg, #0B0B0D80 0%, #0B0B0DA6 100%);
+    --chip-border: #FFFFFF38;
+    --chip-shadow: 0 0 0 1px #FFFFFF1F, 0 14px 30px -10px #00000099, 0 4px 10px -4px #00000066,
+      inset 0 1px 0 #FFFFFF40, inset 0 -6px 10px -8px #FFFFFF1F, inset 0 -1px 0 #FFFFFF24;
+  }
+}
+
+body { margin: 0; background: var(--page); }
+a { color: var(--link); }
+a:hover { color: var(--link-hover); }
+html { scroll-behavior: smooth; }
+/* Headings break into lines of even length. */
+h1, h2, h3 { text-wrap: balance; }
+
+/* Keyboard focus, which the design doesn't draw: a ring in the text color. */
+a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* The header's right end: the light/dark switch, then Download. */
+.hdr-end { display: flex; align-items: center; gap: 8px; }
+
+/* The light/dark switch: a flat pill as tall as Download (46px), its knob over the
+   sun (light) or the moon (dark). Only the script reveals it. */
+.theme {
+  position: relative; flex: none; width: 72px; height: 46px; padding: 0; box-sizing: border-box;
+  border-radius: 999px; border: 1px solid var(--hairline); background: var(--panel); color: var(--muted);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.theme[hidden] { display: none; }
+.theme:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.theme .knob {
+  position: absolute; left: 5px; top: 6px; width: 32px; height: 32px; border-radius: 999px;
+  background: var(--knob); box-shadow: 0 0 0 1px var(--knob-ring), 0 2px 6px var(--drop);
+  transition: translate .3s cubic-bezier(.22, 1, .36, 1);
+}
+.theme svg {
+  position: absolute; top: 14px; fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round; transition: color .3s ease;
+}
+.theme .sun { left: 13px; color: var(--ink); }
+.theme .moon { left: 41px; }
+.theme[aria-checked="true"] .knob { translate: 28px 0; }
+.theme[aria-checked="true"] .sun { color: var(--muted); }
+.theme[aria-checked="true"] .moon { color: var(--ink); }
+
+.skip {
+  position: absolute; left: 12px; top: -100px; z-index: 20; padding: 10px 16px; border-radius: 999px;
+  background: var(--ink); color: var(--page); font: 500 15px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none;
+}
+.skip:focus, .skip:hover { top: 12px; color: var(--page); }
+
+/* Heading sweep. Without the script the headings are simply fully colored;
+   the script marks <html> with .js and colors each heading in once. */
+.sweep {
+  background-image: linear-gradient(90deg, var(--ink) 0 33.3%, #FFBC74 36%, #FF7A7A 39.5%, #498FFF 43%, var(--sweep-faint) 46% 100%);
+  background-size: 300% 100%; background-position: 0 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  transition: background-position 1.5s cubic-bezier(.22, 1, .36, 1);
+}
+.js .sweep:not([data-on]) { background-position: 100% 0; }
+
+.orb {
+  position: absolute; border-radius: 999px; filter: blur(var(--orb-blur)); opacity: var(--orb-opacity);
+  animation: drift 22s ease-in-out infinite alternate;
+  translate: calc(var(--mx, 0) * var(--k, 110px)) calc(var(--my, 0) * var(--k, 110px));
+  transition: translate 1s cubic-bezier(.22, 1, .36, 1); will-change: translate;
+}
+.orb:nth-child(2) { --k: -140px; }
+.orb:nth-child(3) { --k: 80px; }
+.orb:nth-child(4) { --k: -90px; animation-duration: 27s; }
+.orb:nth-child(5) { --k: 130px; animation-duration: 24s; }
+.orb:nth-child(6) { --k: -60px; animation-duration: 31s; }
+@keyframes drift { from { transform: translate(0, 0); } to { transform: translate(44px, -32px); } }
+
+.gb { position: absolute; border-radius: 999px; filter: blur(9px); opacity: var(--blob-opacity); animation: gb 12s ease-in-out infinite alternate; }
+.gb { --dx: 70px; }
+.gb:nth-child(2n) { --dx: -70px; animation-duration: 15s; }
+.gb[style*="top:"] { --dy: 26px; }
+.gb[style*="bottom:"] { --dy: -26px; }
+@keyframes gb {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(calc(var(--dx, 70px) * .5), calc(var(--dy, 26px) * .5)) scale(1.08); }
+  100% { transform: translate(var(--dx, 70px), calc(var(--dy, 26px) * .2)) scale(.96); }
+}
+
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; color: var(--ink); background: var(--chip-fill);
+  backdrop-filter: blur(10px) saturate(190%); -webkit-backdrop-filter: blur(10px) saturate(190%);
+  border: 1px solid var(--chip-border); box-shadow: var(--chip-shadow);
+}
+
+/* The first screen: one window tall, the 68px header included. */
+.first { min-height: calc(var(--fs, 100svh) - 68px); display: flex; flex-direction: column; }
+
+/* The peek: at the top of the page the app window sits lower and smaller, and
+   it rises into place over the first half-screen of scrolling. */
+.peek {
+  transform: translateY(calc((1 - var(--peek, 1)) * min(170px, 24vw))) scale(calc(.95 + var(--peek, 1) * .05));
+  transform-origin: 50% 0; transition: transform .45s cubic-bezier(.22, 1, .36, 1); will-change: transform;
+}
+
+/* A loop sits over its still and fades in once it is playing. */
+.media { position: relative; }
+.media > picture > img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.media > video {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover;
+  border-radius: inherit; opacity: 0; transition: opacity .3s ease; pointer-events: none;
+}
+.media > video.on { opacity: 1; }
+.glow { position: relative; isolation: isolate; }
+.glow > * { position: relative; z-index: 1; }
+.glow::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background: radial-gradient(340px circle at var(--gx, 50%) var(--gy, 50%), var(--gc), transparent 70%);
+  opacity: 0; transition: opacity .45s ease;
+}
+.glow:hover::before { opacity: var(--glow-opacity); }
+
+.dots {
+  background-image: radial-gradient(var(--dots) 1px, transparent 1.2px); background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 62% at 50% 46%, transparent 34%, #000 70%, transparent 100%);
+  mask-image: radial-gradient(ellipse 60% 62% at 50% 46%, transparent 34%, #000 70%, transparent 100%);
+}
+
+/* Phone. */
+@media (max-width: 760px) {
+  .navlinks { display: none !important; }
+  .hdr { justify-content: space-between; }
+  .orb { scale: .5; opacity: .24; }
+  .peek { overflow: hidden; }
+  /* The left part of the window at 185% width, so the table stays readable. */
+  .peek .media { width: 185%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .sweep, .js .sweep:not([data-on]) { transition: none; background-position: 0 0; }
+  .orb { animation: none; translate: none; transition: none; }
+  .gb { animation: none; }
+  .peek { transform: none; transition: none; }
+  .media > video { display: none; }
+  .theme .knob, .theme svg { transition: none; }
+}

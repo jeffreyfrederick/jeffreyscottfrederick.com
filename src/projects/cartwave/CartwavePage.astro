@@ -1,0 +1,561 @@
+---
+/**
+ * Cartwave's page at /cartwave/: a CRT television in a dark room, a pinned
+ * scroll story on its screen, then ordinary sections. Dark only.
+ *
+ * Scripts:
+ * - the first one, inline, picks the layout before anything is drawn (see the
+ *   classes at the top of cartwave.css) and falls back to the still render if
+ *   the 3D scene hasn't drawn within 8 seconds;
+ * - the 3D scene and the scroll story (scene.js, story.js, with three);
+ * - the features' loops on phones, which play only while on screen;
+ * - the sound comparison's player.
+ * Without scripts the page shows the still render, the stops as ordinary text
+ * with stills, and two native audio players.
+ */
+import { getImage } from 'astro:assets';
+import { site } from '../../data/site';
+import { projects, projectPath } from '../../data/projects';
+import { cartwave, links, downloads, clip, notAffiliated } from './content';
+// Inlined into this page's own <head>: both project pages share the [slug] route,
+// and an imported stylesheet would be bundled into every page of that route.
+import styles from './cartwave.css?inline';
+import icon512 from './assets/icons/icon-512.png';
+import stillRender from './assets/still.jpg?url';
+import favicon16 from './assets/icons/favicon-16.png?url';
+import favicon32 from './assets/icons/favicon-32.png?url';
+import appleTouch from './assets/icons/apple-touch-icon.png?url';
+import ogImage from './assets/icons/og.png?url';
+
+const headline = 'The chiptune studio that plays it like a real NES.';
+const lead =
+  'A free, open-source DAW for Linux, macOS and Windows. Write music the way you would in a modern DAW, then flip one switch to hear it exactly as a real NES plays it.';
+const title = `Cartwave: ${headline.replace(/\.$/, '')}`;
+const path = projectPath(cartwave);
+const canonical = site.url ? new URL(path, site.url).href : undefined;
+const ogUrl = site.url ? new URL(ogImage, site.url).href : undefined;
+const pathOf = (slug: string) => {
+  const project = projects.find((p) => p.slug === slug);
+  if (!project) throw new Error(`No project "${slug}" in src/data/projects.ts`);
+  return projectPath(project);
+};
+
+const brandIcon = await getImage({ src: icon512, width: 84, format: 'webp' });
+const footIcon = await getImage({ src: icon512, width: 60, format: 'webp' });
+
+/** Where the loops and their stills are (tools/cartwave/make-page-media.sh). */
+const media = '/cartwave/media';
+
+const reel = ['Arrange', 'Draw', 'Keys', 'Capture', 'Switch', 'Fix'];
+// The reel, in order. `alt` says what each loop shows.
+const features = [
+  {
+    loop: 'playing',
+    big: 'ARRANGE',
+    sub: 'Eight parts, one window.',
+    lead: 'Write a whole song, part by part. Clips named by role, meters moving, and about 200 presets a click away.',
+    alt: 'Cartwave playing the example song from bar 13: the playhead moving, the meters up',
+  },
+  {
+    loop: 'draw-notes',
+    big: 'DRAW',
+    sub: 'Note by note.',
+    lead: 'Draw melodies in the piano roll, with a volume for every note. Pick a scale and stay in key.',
+    alt: 'Draw mode in Lead 2’s Counter clip: eight notes clicked in, a run in D Dorian',
+  },
+  {
+    loop: 'computer-keyboard',
+    big: 'KEYS',
+    sub: 'No keyboard? Your computer’s keys play notes.',
+    lead: 'Turn on the Computer MIDI Keyboard and play. A MIDI keyboard works too.',
+    alt: 'The Computer MIDI Keyboard on: a phrase and a chord, the keys lit in the clip’s color',
+  },
+  {
+    loop: 'capture',
+    big: 'CAPTURE',
+    sub: 'Played something good?',
+    lead: 'Capture keeps it, even if you weren’t recording.',
+    alt: 'Lead 2 armed, notes played from bar 21, then Capture: the new clip appears and its panel opens',
+  },
+  {
+    loop: 'studio-nes-switch',
+    big: 'SWITCH',
+    sub: 'One click to hear it the way a real NES plays it.',
+    lead: 'Studio plays every part as written, with no limits. NES + Chip plays exactly what the console plays.',
+    alt: 'Playing, NES + CHIP switched on: the banner and the marks appear; then back to Studio',
+    toggle: true,
+  },
+  {
+    loop: 'fix-list-apply',
+    big: 'FIX',
+    sub: 'See exactly which notes the NES can’t play.',
+    lead: 'The fix list names each one in plain words, with a fix you can listen to before you apply it. Every fix keeps a copy of your original part.',
+    alt: 'The NES side: Show me opens the fix list, Apply on Melody’s fix, and the list closes',
+  },
+];
+
+const pills = [
+  { em: 'WAV', label: 'Audio file', left: '50vw', top: '20vh' },
+  { em: 'NSF', label: 'NES music file', left: '76vw', top: '13vh' },
+  { em: 'ROM', label: 'NES cartridge', left: '82vw', top: '46vh' },
+  { em: 'ASM', label: 'For a game', left: '47vw', top: '62vh' },
+  { em: 'MID', label: 'MIDI file', left: '70vw', top: '80vh' },
+];
+
+const clipSides = Object.entries(clip.sides) as [keyof typeof clip.sides, (typeof clip.sides)[keyof typeof clip.sides]][];
+const clipLength = `0:${String(clip.seconds).padStart(2, '0')}`;
+---
+
+<!doctype html>
+<html lang="en" class="no3d flow">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={lead} />
+    <meta name="theme-color" content="#030305" />
+    <meta name="color-scheme" content="dark" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={lead} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {ogUrl && <meta property="og:image" content={ogUrl} />}
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Cartwave icon, with “Cartwave: a chiptune DAW, free and open source.”" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={lead} />
+    {ogUrl && <meta name="twitter:image" content={ogUrl} />}
+    <link rel="icon" type="image/png" sizes="32x32" href={favicon32} />
+    <link rel="icon" type="image/png" sizes="16x16" href={favicon16} />
+    <link rel="apple-touch-icon" href={appleTouch} />
+    <script is:inline>
+      // The layout, before anything is drawn: 3D if the browser has WebGL 2,
+      // the stops as ordinary text on phones or without 3D.
+      (function () {
+        var d = document.documentElement;
+        var phone = matchMedia('(max-width: 760px)');
+        if ('WebGL2RenderingContext' in window) d.classList.remove('no3d');
+        function layout() {
+          d.classList.toggle('flow', phone.matches || d.classList.contains('no3d'));
+        }
+        layout();
+        phone.addEventListener('change', layout);
+        // Never sit on a loading screen: no scene within 8 seconds, the still render.
+        setTimeout(function () {
+          if (!d.classList.contains('live')) {
+            d.classList.add('no3d');
+            layout();
+          }
+        }, 8000);
+      })();
+    </script>
+    <style is:inline set:html={styles}></style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800&family=Jersey+10&display=swap"
+    />
+  </head>
+  <body id="top">
+    <a class="skip" href="#download">Skip to the downloads</a>
+    <div id="story">
+      <div id="pin">
+        <div class="screen">
+          <canvas id="stage" aria-label="A 3D CRT television in a dark room, showing Cartwave on its screen" role="img"></canvas>
+          <img id="fallback" src={stillRender} width="1920" height="1200" loading="lazy" alt="A CRT television between the glowing words PRESS and PLAY" />
+          <div id="grain"></div>
+          <div id="loader" aria-hidden="true"><i></i></div>
+        </div>
+        <div id="ui">
+          <div id="topbar" class="top">
+            <a class="brand" href="#top"><img src={brandIcon.src} width="42" height="42" alt="" />Cartwave</a>
+            <div class="nav"><a class="btn p s" href="#download">Download</a></div>
+          </div>
+          <!-- The story's text in order, for screen readers: the title card (stops 0, 1
+               and 3) and the 3D words (stop 3) are drawn in the scene, so they are
+               written out here; every other stop is a block below. -->
+          <p class="visually-hidden">Cartwave. Scroll to continue.</p>
+          <div data-ui="u-hint" class="ui"><div class="hint">KEEP SCROLLING</div></div>
+          <p class="visually-hidden">Press play.</p>
+          <div data-ui="u-intro" class="ui">
+            <div class="intro-top"><h1 class="h">{headline}</h1></div>
+            <div class="intro-bot">
+              <p class="lead">{lead}</p>
+              <div class="row"><a class="btn p" href="#download">Download Cartwave 1.0</a><a class="btn g" href="#how">See how it works</a></div>
+            </div>
+          </div>
+          <div data-ui="u-studio" class="ui" id="how">
+            <div class="col l">
+              <div class="kick">The studio</div>
+              <h2 class="h">A whole song, part by part, in one window.</h2>
+              <p class="lead">
+                Arrange MIDI clips on parts named by role. Write notes in the piano roll, in your song’s time signature and scale. About
+                200 presets, effects on every part, and a mixer with real meters.
+              </p>
+              <div class="row"><a class="btn g" href="#features">See what it does</a></div>
+            </div>
+          </div>
+          {
+            features.map((f, i) => (
+              <div data-ui={`u-f${i}`} class="ui" id={i === 0 ? 'features' : undefined}>
+                <div class="col r">
+                  <div class="count">
+                    FEATURE <b>{i + 1}</b>/6
+                  </div>
+                  <h3 class="big">{f.big}</h3>
+                  <p class="sub">{f.sub}</p>
+                  <p class="lead">{f.lead}</p>
+                  {f.toggle && (
+                    <div class="toggle" aria-hidden="true">
+                      <span>STUDIO</span>
+                      <span class="on">NES + CHIP</span>
+                    </div>
+                  )}
+                </div>
+                <figure class="frame">
+                  <img src={`${media}/${f.loop}.webp`} width="1280" height="800" loading="lazy" alt={f.alt} />
+                  <video data-loop={f.loop} muted loop playsinline preload="none" aria-hidden="true" />
+                </figure>
+                <div class="rail" aria-hidden="true">
+                  {reel.map((_, j) => (
+                    <i class={j === i ? 'on' : ''} />
+                  ))}
+                </div>
+                <div class="reel" aria-hidden="true">
+                  {reel.map((name, j) => (
+                    <span class={j === i ? 'on' : ''}>{name}</span>
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+          <div data-ui="u-export" class="ui">
+            <div class="col l">
+              <div class="kick">Export</div>
+              <h2 class="h">Take the song off the screen.</h2>
+              <p class="lead">
+                Export audio for anywhere, or the real thing: a music file for NES players, a cartridge for emulators and flash carts, or
+                the music and its player as source code for your own game.
+              </p>
+              <div class="row"><a class="btn p" href="#download">Download Cartwave 1.0</a><a class="btn g" href={links.repo}>Source on GitHub</a></div>
+              <p class="note">The NES music file and the cartridge play exactly like the NES side.</p>
+            </div>
+            <div class="pills">
+              {
+                pills.map((p) => (
+                  <span class="pill" style={`left:${p.left};top:${p.top}`}>
+                    <em>{p.em}</em>
+                    {p.label}
+                  </span>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="after">
+      <section class="sec" aria-labelledby="listen-title">
+        <div class="sec-kick">STUDIO | NES</div>
+        <h2 class="sec-h" id="listen-title">Hear it on the NES</h2>
+        <p class="sec-p">Studio plays every part as written, with no limits. NES plays exactly what the console plays.</p>
+
+        <div class="listen" data-listen data-seconds={clip.seconds}>
+          <div class="player" hidden>
+            <button class="play" type="button" aria-label="Play" data-play>
+              <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"></path></svg>
+              <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"></path></svg>
+            </button>
+            <div class="player-title">
+              <p class="player-song">{clip.song} <span>· bars {clip.bars}</span></p>
+              <p class="player-time"><span data-time>0:00</span> / {clipLength}</p>
+            </div>
+            <div class="wave">
+              {
+                clipSides.map(([key, side]) => (
+                  <div class={`wave-side ${key}`} aria-hidden="true">
+                    {['base', 'played'].map((layer) => (
+                      <svg class={`wave-layer ${layer}`} viewBox="0 0 180 100" preserveAspectRatio="none">
+                        {side.peaks.map((h, i) => (
+                          <rect x={i * 2 + 0.3} y={(100 - h) / 2} width="1.4" height={h} />
+                        ))}
+                      </svg>
+                    ))}
+                  </div>
+                ))
+              }
+              <input class="wave-seek" type="range" min="0" max={clip.seconds} step="0.5" value="0" aria-label="Position in the clip" aria-valuetext={`0:00 of ${clipLength}`} data-seek />
+            </div>
+            <fieldset class="side">
+              <legend class="visually-hidden">Hear the clip on</legend>
+              {
+                clipSides.map(([key, side]) => (
+                  <>
+                    <input type="radio" name="clip-side" id={`clip-${key}`} value={key} checked={key === 'studio'} />
+                    <label for={`clip-${key}`}>{side.label}</label>
+                  </>
+                ))
+              }
+            </fieldset>
+          </div>
+          <div class="listen-native" data-native>
+            {
+              clipSides.map(([key, side]) => (
+                <figure class="listen-track">
+                  <figcaption class="listen-label">{clip.song} · {side.label}</figcaption>
+                  <audio controls preload="none" data-side={key}>
+                    <source src={side.webm} type="audio/webm; codecs=opus" />
+                    <source src={side.mp3} type="audio/mpeg" />
+                    <a href={side.mp3}>{clip.song}, {side.label} side (MP3)</a>
+                  </audio>
+                </figure>
+              ))
+            }
+          </div>
+          <p class="small">The same eight bars of the example song on each side, at the same loudness. Switch sides while it plays.</p>
+        </div>
+      </section>
+
+      <section class="sec" id="download" aria-labelledby="download-title">
+        <div class="sec-kick">DOWNLOAD</div>
+        <h2 class="sec-h" id="download-title">Free and open source, for Linux, macOS and Windows.</h2>
+        <p class="sec-p">
+          Cartwave 1.0, under MIT or Apache 2.0. A SHA-256 checksum file is published beside each download.
+        </p>
+        <div class="cards">
+          <article class="card linux">
+            <div class="card-num" aria-hidden="true">01</div>
+            <h3>Linux</h3>
+            <p>x86_64 AppImage. Make it executable and run it.</p>
+            <p class="file">{downloads.linux.file}</p>
+            <a class="key lit" href={downloads.linux.href}>Download for Linux</a>
+            <div class="how">
+              <p>
+                Runs on x86_64 Linux with glibc 2.35 and libstdc++ from GCC&nbsp;12 or newer (Ubuntu&nbsp;22.04, Debian&nbsp;12, Fedora&nbsp;36 or newer),
+                ALSA through PipeWire or PulseAudio, and X11 or Wayland. Make it executable and run it:
+              </p>
+              <p class="cmd" tabindex="0">chmod +x Cartwave-*.AppImage</p>
+            </div>
+          </article>
+          <article class="card macos">
+            <div class="card-num" aria-hidden="true">02</div>
+            <h3>macOS</h3>
+            <p>Apple silicon, macOS&nbsp;11 or newer. Not notarized yet; the note says what to click.</p>
+            <p class="file">{downloads.macos.file}</p>
+            <a class="key lit" href={downloads.macos.href}>Download for macOS</a>
+            <div class="how">
+              <p>
+                Unzip it and move <code>Cartwave.app</code> to Applications. It isn’t notarized by Apple
+                (<a href={links.macosNote} rel="noopener">why not yet</a>). The first time you open it (macOS&nbsp;15 and later):
+              </p>
+              <ol>
+                <li>Open Cartwave. macOS says it can’t verify the developer; click <strong>Done</strong>.</li>
+                <li>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll to <strong>Security</strong>, and click <strong>Open Anyway</strong>.</li>
+                <li>Confirm with your password. From then on it opens normally.</li>
+              </ol>
+            </div>
+          </article>
+          <article class="card windows">
+            <div class="card-num" aria-hidden="true">03</div>
+            <h3>Windows</h3>
+            <p>64-bit Windows&nbsp;10 or 11. Unzip it anywhere and run it; there is nothing to install.</p>
+            <p class="file">{downloads.windows.file}</p>
+            <a class="key lit" href={downloads.windows.href}>Download for Windows</a>
+            <div class="how">
+              <p>
+                Unzip it anywhere and run <code>cartwave.exe</code>; there is nothing to install. It isn’t signed, so the first time you
+                run it SmartScreen may say that Windows protected your PC: click <strong>More info</strong>, then <strong>Run anyway</strong>.
+              </p>
+              <p>If Smart App Control is on (Windows&nbsp;11), it blocks unsigned apps like Cartwave outright.</p>
+            </div>
+          </article>
+        </div>
+        <p class="files">
+          <a href={links.release} rel="noopener">Release page</a>{' · '}
+          SHA-256: <a href={downloads.linux.checksum}>Linux</a>, <a href={downloads.macos.checksum}>macOS</a>,{' '}
+          <a href={downloads.windows.checksum}>Windows</a>{' · '}
+          <a href={links.changelog} rel="noopener">What’s new</a>{' · '}
+          <a href={links.buildFromSource} rel="noopener">Build from source</a>
+        </p>
+      </section>
+
+      <section class="sec close" aria-label="Press play">
+        <div class="press" aria-hidden="true">PRESS PLAY</div>
+        <p class="sec-p">Write the song in Studio. Flip the switch. Hear it the way a real NES plays it.</p>
+        <div class="close-keys">
+          <a class="key lit" href={links.release}>Download Cartwave 1.0</a>
+          <a class="key line" href={links.repo}>Source on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <div class="foot-row">
+          <div class="foot-mark">
+            <div class="foot-name"><img src={footIcon.src} width="30" height="30" alt="" />Cartwave</div>
+            <p>A chiptune DAW by <span class="nowrap">{site.name}</span>.</p>
+          </div>
+          <nav class="foot-cols" aria-label="Cartwave and more">
+            <div>
+              <span>Product</span>
+              <a href={links.release}>Download</a>
+              <a href={links.changelog}>Changelog</a>
+              <a href={links.buildFromSource}>Build from source</a>
+            </div>
+            <div>
+              <span>Source</span>
+              <a href={links.repo}>GitHub</a>
+              <a href={`${links.repo}/issues`}>Report a bug</a>
+            </div>
+            <div>
+              <span>More</span>
+              <a href="/">All projects</a>
+              <a href={pathOf('rowan')}>Rowan</a>
+              <a href={pathOf('glazeline')}>Glazeline</a>
+            </div>
+          </nav>
+        </div>
+        <p class="fine">© {new Date().getFullYear()} {site.name}. {notAffiliated}</p>
+      </footer>
+    </div>
+
+    <script>
+      // The 3D scene and the scroll story. three is bundled with the page and
+      // loaded only when the browser can draw it.
+      import wordsUrl from './assets/words.woff?url';
+      const root = document.documentElement;
+      const fail = (error: unknown) => {
+        console.error(error);
+        root.classList.add('no3d', 'flow');
+      };
+      if (!root.classList.contains('no3d')) {
+        import('./story.js')
+          .then(({ start }) => start({ media: '/cartwave/media', font: wordsUrl, alive: () => !root.classList.contains('no3d') }))
+          .catch(fail);
+      }
+    </script>
+
+    <script>
+      // The features' loops when the stops are ordinary text (phones). A loop
+      // loads when it comes near the screen and plays only while on it; with
+      // reduced motion, or without 3D, the still stays.
+      const root = document.documentElement;
+      const still = matchMedia('(prefers-reduced-motion: reduce)');
+      const off = () => still.matches || root.classList.contains('no3d');
+      const near = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const video = entry.target as HTMLVideoElement;
+            if (!entry.isIntersecting || off() || video.querySelector('source')) continue;
+            for (const [ext, type] of [['webm', 'video/webm'], ['mp4', 'video/mp4']]) {
+              const source = document.createElement('source');
+              source.src = `/cartwave/media/${video.dataset.loop}.${ext}`;
+              source.type = type;
+              video.append(source);
+            }
+            video.load();
+          }
+        },
+        { rootMargin: '400px 0px' },
+      );
+      const onScreen = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const video = entry.target as HTMLVideoElement;
+          if (entry.isIntersecting && !off() && video.querySelector('source')) video.play().catch(() => {});
+          else video.pause();
+        }
+      });
+      for (const video of document.querySelectorAll<HTMLVideoElement>('.frame video')) {
+        video.addEventListener('playing', () => video.classList.add('on'));
+        // A loop that loads after it came on screen starts when it can.
+        video.addEventListener('canplay', () => {
+          const r = video.getBoundingClientRect();
+          if (r.bottom > 0 && r.top < innerHeight && !off()) video.play().catch(() => {});
+        });
+        near.observe(video);
+        onScreen.observe(video);
+      }
+    </script>
+
+    <script>
+      // The sound comparison's player. Without this script the clip shows as two
+      // native audio players. With it, one play button, a waveform you can seek,
+      // and a Studio | NES switch that swaps sides at the same moment of the song.
+      const listen = document.querySelector<HTMLElement>('[data-listen]');
+      const player = listen?.querySelector<HTMLElement>('.player');
+      const native = listen?.querySelector<HTMLElement>('[data-native]');
+      const play = listen?.querySelector<HTMLButtonElement>('[data-play]');
+      const seek = listen?.querySelector<HTMLInputElement>('[data-seek]');
+      const time = listen?.querySelector<HTMLElement>('[data-time]');
+      const wave = listen?.querySelector<HTMLElement>('.wave');
+      if (listen && player && native && play && seek && time && wave) {
+        const seconds = Number(listen.dataset.seconds);
+        const audios = new Map<string, HTMLAudioElement>();
+        for (const audio of listen.querySelectorAll<HTMLAudioElement>('audio[data-side]')) {
+          audio.controls = false;
+          audios.set(audio.dataset.side ?? '', audio);
+          player.append(audio);
+        }
+        const chosen = listen.querySelector<HTMLInputElement>('input[name="clip-side"]:checked');
+        let current = audios.get(chosen?.value ?? '');
+        if (current) {
+          native.hidden = true;
+          player.hidden = false;
+          const clock = (t: number) => `0:${String(Math.floor(t)).padStart(2, '0')}`;
+          let frame = 0;
+          const show = () => {
+            const t = Math.min(current!.currentTime, seconds);
+            wave.style.setProperty('--played', String(t / seconds));
+            seek.value = String(t);
+            seek.setAttribute('aria-valuetext', `${clock(t)} of ${clock(seconds)}`);
+            time.textContent = clock(t);
+          };
+          // play() rejects if a pause or a side switch interrupts it; nothing to do then.
+          const start = (audio: HTMLAudioElement) => audio.play().catch(() => {});
+          const tick = () => {
+            show();
+            frame = requestAnimationFrame(tick);
+          };
+          const playing = (on: boolean) => {
+            cancelAnimationFrame(frame);
+            player.classList.toggle('is-playing', on);
+            play.setAttribute('aria-label', on ? 'Pause' : 'Play');
+            on ? tick() : show();
+          };
+          for (const audio of audios.values()) {
+            audio.addEventListener('play', () => audio === current && playing(true));
+            audio.addEventListener('pause', () => audio === current && playing(false));
+            // Animation frames keep the waveform smooth; timeupdate covers a tab that throttles them.
+            audio.addEventListener('timeupdate', () => audio === current && show());
+          }
+          play.addEventListener('click', () => {
+            if (!current!.paused) return current!.pause();
+            // Only now load both sides, so switching mid-play is seamless.
+            for (const audio of audios.values()) audio.preload = 'auto';
+            start(current!);
+          });
+          seek.addEventListener('input', () => {
+            current!.currentTime = Number(seek.value);
+            show();
+          });
+          for (const radio of listen.querySelectorAll<HTMLInputElement>('input[name="clip-side"]')) {
+            radio.addEventListener('change', () => {
+              const next = audios.get(radio.value);
+              if (!next || next === current) return;
+              const at = current!.currentTime;
+              const wasPlaying = !current!.paused;
+              current!.pause();
+              current = next;
+              next.currentTime = at;
+              wasPlaying ? start(next) : show();
+            });
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

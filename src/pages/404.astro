@@ -1,0 +1,79 @@
+---
+/**
+ * Shown for any address the site doesn't have. GitHub Pages serves this file,
+ * 404.html at the site's root, with a 404 status for every missing path, so
+ * every link here is absolute.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeading from '../components/PageHeading.astro';
+import { projects, projectPath } from '../data/projects';
+
+const pick = (slug: string) => {
+  const project = projects.find((p) => p.slug === slug);
+  if (!project) throw new Error(`404 page: no project with slug "${slug}"`);
+  return { href: projectPath(project), label: project.title };
+};
+
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/projects/', label: 'Projects' },
+  pick('cartwave'),
+  pick('rowan'),
+];
+---
+
+<BaseLayout title="Page not found" description="This page doesn't exist." noindex>
+  <section class="section missing">
+    <div class="missing__inner" data-reveal>
+      <PageHeading eyebrow="404">Page not found.</PageHeading>
+      <p class="missing__lede">There's nothing at this address. Try one of these instead.</p>
+      <ul class="missing__links" role="list">
+        {
+          links.map((link) => (
+            <li>
+              <a class="link link--meta" href={link.href}>
+                {link.label} →
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .missing {
+    justify-content: flex-start;
+  }
+  .missing__inner {
+    display: flex;
+    flex-direction: column;
+    max-width: 40rem;
+    margin-left: var(--indent);
+  }
+  .missing__lede {
+    margin: 0 0 var(--space-l);
+    color: var(--color-lede);
+    line-height: 1.6;
+  }
+  .missing__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s) var(--space-l);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .missing__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  @media (max-width: 900px) {
+    .missing__inner {
+      margin-left: 0;
+    }
+  }
+</style>

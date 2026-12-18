@@ -1,0 +1,195 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import Tag from '../../components/Tag.astro';
+import ArticleTimeline from '../../components/ArticleTimeline.astro';
+import { getArticles } from '../../lib/articles';
+import { formatDay, isoDay } from '../../lib/dates';
+
+export const getStaticPaths = (async () => {
+  const articles = await getArticles();
+  return articles.map((article) => ({ params: { slug: article.id }, props: { article } }));
+}) satisfies GetStaticPaths;
+
+const { article } = Astro.props;
+const { title, description, date, tags } = article.data;
+const { Content, headings } = await render(article);
+const hasBody = Boolean(article.body?.trim());
+// Only worth a timeline when there is more than one section to move between.
+const sections = headings.filter((h) => h.depth <= 3);
+const hasTimeline = sections.length > 1;
+---
+
+<BaseLayout title={title} description={description} current="articles" ogType="article">
+  <article class:list={['section', 'article', { 'article--timeline': hasTimeline }]}>
+    {
+      hasTimeline && (
+        <aside class="article__aside" data-reveal>
+          <ArticleTimeline headings={sections} />
+        </aside>
+      )
+    }
+    <div class="column article__inner" data-reveal>
+      <a class="link link--meta article__back" href="/articles/">← All articles</a>
+      <PageHeading>{title}</PageHeading>
+      <p class="article__lede">{description}</p>
+      <dl class="article__meta">
+        <div><dt>Date</dt><dd><time datetime={isoDay(date)}>{formatDay(date)}, {date.getUTCFullYear()}</time></dd></div>
+        {
+          tags.length > 0 && (
+            <div>
+              <dt>Tag(s)</dt>
+              <dd>
+                <ul class="article__tags" role="list">
+                  {tags.map((t) => (
+                    <Tag>{t}</Tag>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+      <div class="article__body">
+        {hasBody ? <Content /> : <p class="article__placeholder">[Placeholder: article body not yet written]</p>}
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article {
+    justify-content: flex-start;
+  }
+
+  /*
+   * With a timeline, wide screens get two columns: the timeline on the left,
+   * in the frosted part of the field, and the article beside it. The timeline
+   * stays in view while the article scrolls. Narrower screens drop it.
+   */
+  .article__aside {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .article--timeline {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, var(--column));
+      column-gap: clamp(3rem, 6vw, 6.5rem);
+      align-content: start;
+    }
+    .article--timeline .article__aside {
+      display: block;
+      position: sticky;
+      top: 7.5rem;
+      align-self: start;
+      max-height: calc(100vh - 9rem);
+      overflow-y: auto;
+      /* Room for the active dot's glow, which the scroll box would clip. */
+      margin-left: -4px;
+      padding-left: 4px;
+      /* Line the timeline up with the article title. */
+      padding-top: 3.4rem;
+    }
+    .article--timeline .article__inner {
+      margin-left: 0;
+    }
+  }
+
+  /* Headings land clear of the fixed header when jumped to. */
+  .article__body :global(h1),
+  .article__body :global(h2),
+  .article__body :global(h3) {
+    scroll-margin-top: 7rem;
+  }
+  .article__inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-l);
+  }
+  .article__back {
+    align-self: flex-start;
+    padding-block: var(--space-2xs);
+  }
+  .article__lede {
+    max-width: 36rem;
+    font-size: var(--text-lede);
+    line-height: 1.75;
+    color: var(--color-lede);
+  }
+  .article__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-m) var(--space-3xl);
+    padding: var(--space-m) 0;
+    border-block: 1px solid var(--color-hairline);
+  }
+  .article__meta dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    line-height: 2.4;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .article__meta dd {
+    font-size: var(--text-body);
+    color: var(--color-spec);
+  }
+  .article__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: 0.2rem 0;
+    list-style: none;
+  }
+
+  .article__body {
+    max-width: var(--measure);
+    font-size: var(--text-body);
+    line-height: 1.7;
+    color: var(--color-body);
+  }
+  .article__body :global(> * + *) {
+    margin-top: var(--space-m);
+  }
+  .article__body :global(h1),
+  .article__body :global(h2),
+  .article__body :global(h3) {
+    margin-top: var(--space-3xl);
+    font-family: var(--font-display);
+    font-weight: 300;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--color-text);
+  }
+  .article__body :global(h2) {
+    font-size: var(--text-row-title);
+  }
+  .article__body :global(li) {
+    color: var(--color-point);
+  }
+  .article__body :global(a) {
+    text-decoration-color: var(--color-hairline);
+    text-underline-offset: 4px;
+    transition:
+      color var(--dur) var(--ease),
+      text-decoration-color var(--dur) var(--ease);
+  }
+  .article__body :global(a:hover) {
+    color: var(--color-accent);
+    text-decoration-color: var(--color-accent);
+  }
+  .article__body :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+  .article__placeholder {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: var(--tracking-chip);
+    color: var(--color-muted);
+  }
+</style>

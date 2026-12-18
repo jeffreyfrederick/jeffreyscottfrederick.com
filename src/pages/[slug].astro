@@ -1,0 +1,69 @@
+---
+/**
+ * A project's page at /<slug>/. Each project page has its own design and none
+ * of the site's layout, header, footer, background or global styles. A project
+ * whose page isn't built yet gets a placeholder. Projects marked ownRoute have
+ * their own page file and are skipped here.
+ */
+import type { GetStaticPaths } from 'astro';
+import { projects } from '../data/projects';
+import CartwavePage from '../projects/cartwave/CartwavePage.astro';
+import RowanPage from '../projects/rowan/RowanPage.astro';
+
+export const getStaticPaths = (() =>
+  projects
+    .filter((project) => !project.ownRoute)
+    .map((project) => ({ params: { slug: project.slug }, props: { project } }))) satisfies GetStaticPaths;
+
+const { project } = Astro.props;
+
+/** Built project pages, by slug. */
+const pages: Record<string, typeof CartwavePage> = { cartwave: CartwavePage, rowan: RowanPage };
+const Page = pages[project.slug];
+---
+
+{
+  Page ? (
+    <Page />
+  ) : (
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{project.title}</title>
+        <meta name="description" content={project.description} />
+        <meta name="theme-color" content="#000000" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        {/* Inline: a bundled <style> here would reach every project page of this route. */}
+        <style is:inline>
+  html {
+    color-scheme: dark;
+    background: #000;
+  }
+  body {
+    margin: 0;
+  }
+  main {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    padding: 1.5rem;
+    box-sizing: border-box;
+  }
+  h1 {
+    margin: 0;
+    color: #fff;
+    font: 400 1rem / 1.5 system-ui, sans-serif;
+    text-align: center;
+  }
+        </style>
+      </head>
+      <body>
+        <main>
+          <h1>[{project.slug} landing page]</h1>
+        </main>
+      </body>
+    </html>
+  )
+}
