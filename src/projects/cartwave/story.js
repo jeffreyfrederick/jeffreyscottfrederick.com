@@ -145,6 +145,26 @@ export async function start({ media, font, alive }) {
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
 
+  // Sound cues (sounds.ts plays them if the sound switch is on). Each fires once
+  // when its moment arrives and again only after it has passed; none while the
+  // scroll is moving fast.
+  const cue = (name) => document.dispatchEvent(new CustomEvent('cartwave:cue', { detail: name }));
+  const armed = { words: true, channel: true, 'studio-nes': true, export: true };
+  const edge = (key, on, off, fast) => {
+    if (on && key !== 'channel') console.log('DBG edge', key, armed[key], fast);
+    if (armed[key] && on) { armed[key] = false; if (!fast) cue(key); } else if (!armed[key] && off) armed[key] = true;
+  };
+  // How much of a stop's text is showing (as showUI fades it).
+  const shown = (info, k) => {
+    const S = STOPS[k], { A, B, raw } = info;
+    if (A === S && B === S) return 1;
+    if (A === S) return 1 - clamp(raw / 0.3);
+    if (B === S) return clamp((raw - 0.7) / 0.3);
+    return 0;
+  };
+  const REEL = STOPS.slice(6, 12);
+  let prevCur = 0;
+
   let wasFlow = null;
   const slow = []; const MIN_DPR = 0.75; let strikes = 0;
   function frame(now) {
@@ -159,7 +179,7 @@ export async function start({ media, font, alive }) {
     }
     const tt = now / 1000;
     const tc = still.matches ? 1e6 : (now - t0) / 1000 - 0.25;
-    let st;
+    let st, info = null;
     if (isFlow) {
       // The title card assembles, then the TV changes channel to the app.
       want('playing');
@@ -170,7 +190,7 @@ export async function start({ media, font, alive }) {
       cur = still.matches ? target : lerp(cur, target, 1 - Math.exp(-dt * 7));
       if (Math.abs(cur - target) < 0.00005) cur = target;
       for (const s of STOPS) if (s.s.screen !== 'title' && Math.abs(cur - s.at) < NEAR) want(s.s.screen);
-      const info = still.matches ? snapAt(cur) : stateAt(cur);
+      info = still.matches ? snapAt(cur) : stateAt(cur);
       st = info.st;
       if (visible) showUI(info);
       topbar.style.opacity = clamp((cur - 0.25) / 0.05).toFixed(3);
@@ -186,6 +206,18 @@ export async function start({ media, font, alive }) {
     // A screen whose picture hasn't arrived yet keeps the one before it.
     if (!ready(st.screenB)) { st.screenB = st.screen; st.mixB = 0; }
     if (!ready(st.screen)) { st.screen = st.screenB; st.mixB = 0; }
+    if (Math.random() < 0.03) console.log('DBG f', !!info, cur.toFixed(3), st.words.toFixed(2), visible);
+    if (info) {
+      // Fast: the story moving more than a quarter of its length a second, or
+      // the smoothed scroll still far from where the visitor has scrolled to.
+      const fast = Math.abs(cur - prevCur) / Math.max(dt, 1e-3) > 0.25 || Math.abs(target - cur) > 0.05;
+      edge('words', st.words > 0.3, st.words < 0.05, fast);
+      const reel = REEL.includes(info.A) && REEL.includes(info.B) && info.A !== info.B;
+      edge('channel', reel && st.mixB > 0.05, st.mixB === 0, fast);
+      edge('studio-nes', shown(info, 10) > 0.6, shown(info, 10) < 0.05, fast);
+      edge('export', shown(info, 12) > 0.6, shown(info, 12) < 0.05, fast);
+    }
+    prevCur = cur;
     if (!still.matches) {
       // gentle idle float so the picture is never dead still
       st.tvRot += Math.sin(tt * 0.5) * 0.012; st.cam = [st.cam[0] + Math.sin(tt * 0.31) * 0.03, st.cam[1] + Math.cos(tt * 0.27) * 0.02, st.cam[2]];

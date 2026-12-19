@@ -9,9 +9,12 @@
  *   the 3D scene hasn't drawn within 8 seconds;
  * - the 3D scene and the scroll story (scene.js, story.js, with three);
  * - the features' loops on phones, which play only while on screen;
- * - the sound comparison's player.
+ * - the sound comparison's player;
+ * - the game and effect sounds (sounds.ts): the sound board and the top bar's
+ *   sound switch, which plays the story's cues.
  * Without scripts the page shows the still render, the stops as ordinary text
- * with stills, and two native audio players.
+ * with stills, and two native audio players; the sound board and the switch
+ * stay hidden.
  */
 import { getImage } from 'astro:assets';
 import { site } from '../../data/site';
@@ -102,6 +105,22 @@ const pills = [
   { em: 'MID', label: 'MIDI file', left: '70vw', top: '80vh' },
 ];
 
+// The sound board (public/cartwave/sounds, made with tools/cartwave/make-sounds.sh).
+const board = [
+  {
+    title: 'Game Sounds',
+    names: ['Coin Chime', 'Hop', 'Rising Power', 'Extra Life', 'Boom', 'Zap Laser', 'Error Buzz', 'Item Pickup', 'Coin', 'Jump', 'Power Up', '1-Up'],
+  },
+  {
+    title: 'FX',
+    names: [
+      'Rising Sweep', 'Falling Bomb', 'Warp Down', 'Noise Riser', 'Ocean Wash', 'Static Crackle', 'Alarm', 'Teleport', 'Ray Gun',
+      'Heartbeat', 'Explosion', 'Small Explosion', 'Thunder', 'Engine', 'Wind', 'Laser', 'Siren', 'Fall',
+    ],
+  },
+];
+const soundFile = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
 const clipSides = Object.entries(clip.sides) as [keyof typeof clip.sides, (typeof clip.sides)[keyof typeof clip.sides]][];
 const clipLength = `0:${String(clip.seconds).padStart(2, '0')}`;
 ---
@@ -173,7 +192,17 @@ const clipLength = `0:${String(clip.seconds).padStart(2, '0')}`;
         <div id="ui">
           <div id="topbar" class="top">
             <a class="brand" href="#top"><img src={brandIcon.src} width="42" height="42" alt="" />Cartwave</a>
-            <div class="nav"><a class="btn p s" href="#download">Download</a></div>
+            <div class="nav">
+              <button class="btn g s snd" type="button" aria-pressed="false" data-sound-switch hidden>
+                <svg class="snd-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="snd-speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"></path>
+                  <path class="snd-waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"></path>
+                  <path class="snd-slash" d="M4 4l16 16"></path>
+                </svg>
+                <span class="snd-label" data-sound-label>Sound off</span>
+              </button>
+              <a class="btn p s" href="#download">Download</a>
+            </div>
           </div>
           <!-- The story's text in order, for screen readers: the title card (stops 0, 1
                and 3) and the 3D words (stop 3) are drawn in the scene, so they are
@@ -319,6 +348,31 @@ const clipLength = `0:${String(clip.seconds).padStart(2, '0')}`;
           </div>
           <p class="small">The same eight bars of the example song on each side, at the same loudness. Switch sides while it plays.</p>
         </div>
+      </section>
+
+      <section class="sec" aria-labelledby="board-title" data-board hidden>
+        <div class="sec-kick">SOUND BOARD</div>
+        <h2 class="sec-h" id="board-title">Game sounds, included.</h2>
+        <p class="sec-p">Thirty of the sounds that come with Cartwave. Click one.</p>
+        <div class="board">
+          {
+            board.map((group) => (
+              <div class="board-group">
+                <h3 class="board-h">{group.title}</h3>
+                <ul class="board-keys" role="list">
+                  {group.names.map((name) => (
+                    <li>
+                      <button class="board-key" type="button" data-sound={soundFile(name)} aria-label={`Play ${name}`}>
+                        {name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </div>
+        <p class="small">Every sound on this page was made in Cartwave.</p>
       </section>
 
       <section class="sec" id="download" aria-labelledby="download-title">
@@ -556,6 +610,11 @@ const clipLength = `0:${String(clip.seconds).padStart(2, '0')}`;
           }
         }
       }
+    </script>
+    <script>
+      // The sound board and the sound switch (see sounds.ts).
+      import { startSounds } from './sounds';
+      startSounds();
     </script>
   </body>
 </html>

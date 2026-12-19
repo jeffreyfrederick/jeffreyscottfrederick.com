@@ -1062,3 +1062,139 @@ html:not(.flow) #topbar {
 /* No paragraph ends on a single word; names stay whole. */
 p { text-wrap: pretty; }
 .nowrap { white-space: nowrap; }
+
+/* ---------- Game sounds: the top bar's switch and the sound board ---------- */
+
+.snd {
+  cursor: pointer;
+}
+.snd[hidden],
+.sec[hidden] {
+  display: none;
+}
+/* A small light: faint while off, lime while on (like the TV's power light). */
+.snd::before {
+  content: '';
+  width: 0.5vw;
+  height: 0.5vw;
+  border-radius: 0.12vw;
+  background: rgba(243, 245, 234, 0.34);
+}
+.snd[aria-pressed='true']::before {
+  background: var(--lime);
+  box-shadow: 0 0 0.6vw rgba(200, 216, 79, 0.6);
+}
+/* The speaker: waves while on, a slash while off. */
+.snd-icon {
+  width: 1.15vw;
+  height: 1.15vw;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.snd-speaker {
+  fill: currentColor;
+}
+.snd[aria-pressed='true'] .snd-slash,
+.snd[aria-pressed='false'] .snd-waves {
+  display: none;
+}
+.snd:focus-visible,
+.board-key:focus-visible {
+  outline: 2px solid #c8d84f;
+  outline-offset: 2px;
+}
+.board {
+  display: grid;
+  gap: 48px;
+  margin-top: 56px;
+}
+.board-h {
+  margin: 0;
+  font-family: 'Jersey 10', monospace;
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: #c8d84f;
+  text-transform: uppercase;
+}
+.board-keys {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.board-key {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1.5px solid rgba(243, 245, 234, 0.16);
+  border-radius: 12px;
+  background: #0a0a0d;
+  color: #f6f9e4;
+  font: 400 24px/1 'Jersey 10', monospace;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s, box-shadow 0.12s;
+}
+.board-key:hover {
+  border-color: rgba(243, 245, 234, 0.34);
+}
+.board-key.on {
+  background: #c8d84f;
+  border-color: #c8d84f;
+  color: #0c0d06;
+  box-shadow: 0 0 34px rgba(200, 216, 79, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+@media (max-width: 1100px) {
+  .board-keys {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .board-keys {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Phones: a 44 px square with the speaker alone; the words stay for screen readers. */
+  .nav {
+    gap: 8px;
+  }
+  .nav .snd {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 12px;
+  }
+  .snd::before {
+    display: none;
+  }
+  .snd-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .snd-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .nav .btn.p.s {
+    height: 44px;
+    padding: 0 4.5vw;
+    border-radius: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-key.on {
+    box-shadow: none;
+  }
+}
