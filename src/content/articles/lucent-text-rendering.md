@@ -57,6 +57,8 @@ Some of these experiments produced visually convincing results. Others scored be
 
 Lucent Studio grew out of that process. It became a visual workbench for viewing FreeType, Lucent and captured macOS output side by side, with native-resolution text, magnification and absolute pixel differences.
 
+<figure class="figure"><img src="/articles/lucent/lucent-studio-comparison.webp" width="905" height="416" loading="lazy" decoding="async" alt="Lucent Studio showing three columns, FreeType Default, Lucent Native and macOS Captured, each rendering the sentence &quot;Morning light fell across the table by the window.&quot; at native size above a 4× magnified view of the words &quot;Morning light&quot;."><figcaption class="figure__caption">Lucent Studio: FreeType, Lucent Native and captured macOS output side by side, with a 4× magnified view below.</figcaption></figure>
+
 The turning point was moving beyond empirical curve fitting and investigating the rendering pipeline directly.
 
 Using static binary analysis and runtime measurements on the Mac, the research identified several behaviors that mattered at small text sizes:

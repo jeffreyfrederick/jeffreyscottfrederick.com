@@ -215,6 +215,23 @@ const hasTimeline = sections.length > 1;
     font-variant-numeric: tabular-nums;
   }
 
+  /* Figures: a full-width image on a hairline, caption in muted text. */
+  .article__body :global(.figure) {
+    display: grid;
+    gap: var(--space-xs);
+  }
+  .article__body :global(.figure img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--color-hairline);
+  }
+  .article__body :global(.figure__caption) {
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--color-muted);
+  }
+
   /*
    * Bar charts, written as HTML in the article Markdown. Each row is
    * "label · bar · value", so the bar is decoration and the text carries the
