@@ -19,9 +19,9 @@ export const site = {
   url: 'https://jeffreyscottfrederick.com' as string | null,
   /** GitHub profile URL. */
   github: 'https://github.com/jeffreyfrederick' as string | null,
-  /** Sponsor / donation page URL. Every Support Me link uses it, in a new tab.
-   *  A stand-in until the real page is set up: change this one line. */
-  support: 'https://www.gofundme.com' as string | null,
+  /** Sponsor / donation page URL (public GoFundMe page). Every Support Me link
+   *  uses it, in a new tab. */
+  support: 'https://www.gofundme.com/f/keeping-my-home-with-a-terminal-brain-tumor' as string | null,
 } as const;
 
 export type NavItem = { label: string; href: string; section?: 'home' | 'projects' | 'articles' };
