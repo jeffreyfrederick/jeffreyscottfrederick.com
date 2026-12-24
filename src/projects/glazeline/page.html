@@ -18,6 +18,7 @@
 <meta property="og:image" content="https://jeffreyscottfrederick.com/glazeline/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" as="font" type="font/woff2" href="fonts/Geist-BlackItalic.woff2" crossorigin>
 <style>
 @font-face{font-family:Geist;font-weight:700;src:url(fonts/Geist-Bold.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:900;font-style:italic;src:url(fonts/Geist-BlackItalic.woff2) format("woff2")}
@@ -121,6 +122,21 @@ h2{margin:0;font:400 clamp(44px,5vw,84px)/1.05 "Instrument Serif",Georgia,serif;
 .up .foot{opacity:1}.foot a{text-decoration:underline;text-underline-offset:3px;padding:6px 0}.foot nav{display:flex;gap:22px}.foot span{padding:6px 0}
 .fail .hold{background:linear-gradient(#2f7fd0,#bfe2f7 55%,#4d8a35 56%,#2c5a1c)}
 @media(max-width:760px){.hold::after{background:linear-gradient(rgba(8,44,120,.62),transparent 48%)}.pick button{font-size:16px}.foot{padding-bottom:14px}}
+/* The loader: the red block of the strip, filling up, with a point of light at the edge */
+#load{--p:0;position:fixed;z-index:20;inset:0;display:grid;place-items:center;background:#04060c;transition:opacity .8s ease .05s;animation:letgo .01s 24s forwards}
+@keyframes letgo{to{visibility:hidden;pointer-events:none}}
+.open #load{opacity:0;pointer-events:none}
+#load .block{position:relative;width:212px;height:56px;overflow:hidden;background:linear-gradient(#030304,#0a0a0c 50%,#1b1b1f 86%,#0c0c0e)}
+#load .block span{position:absolute;inset:0;display:grid;place-items:center;font:italic 900 30px/1 Geist,Arial,sans-serif;color:rgba(255,255,255,.26);opacity:0;transition:opacity .3s}
+#load.named .block span{opacity:1}
+#load .fill{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 calc(100% - var(--p)*100%) 0 0);transition:clip-path .45s cubic-bezier(.3,.6,.3,1);background:linear-gradient(#b60000,#cf0000 55%,#df1512 88%,#bd0000)}
+#load .fill span{color:#fff}
+#load .tip{position:absolute;top:50%;left:calc(50% - 106px);width:0;height:0;transform:translateX(calc(var(--p)*212px));transition:transform .45s cubic-bezier(.3,.6,.3,1),opacity .35s}
+#load .tip::before,#load .tip::after{content:"";position:absolute;transform:translate(-50%,-50%)}
+#load .tip::before{width:44px;height:150px;background:radial-gradient(closest-side,rgba(255,255,255,.34),rgba(255,255,255,.08) 50%,transparent)}
+#load .tip::after{width:2px;height:128px;background:linear-gradient(transparent,#fff 40%,#fff 60%,transparent)}
+#load.done .tip{opacity:0}
+html:not(.open) .words{animation-play-state:paused}
 /* Where you are on the page: a thin red line with a point of light at the tip */
 #rail{--gap:30px;--long:calc(var(--gap)*7);position:fixed;z-index:6;right:clamp(2px,1.2vw,20px);top:50%;transform:translateY(-50%);width:44px;display:grid;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
 #rail.on{opacity:1;visibility:visible}
@@ -140,6 +156,7 @@ h2{margin:0;font:400 clamp(44px,5vw,84px)/1.05 "Instrument Serif",Georgia,serif;
 </style>
 </head>
 <body>
+<div id="load" role="status" aria-label="Loading Glazeline"><div class="block" aria-hidden="true"><span>GLAZELINE</span><div class="fill"><span>GLAZELINE</span></div></div><i class="tip" aria-hidden="true"></i></div><noscript><style>#load{display:none}</style></noscript>
 <section id="hero">
   <div id="fail"></div>
   <canvas id="sky" aria-label="A Glazeline strip on a windy hill at night, lit by fireworks" role="img"></canvas>
@@ -162,10 +179,32 @@ h2{margin:0;font:400 clamp(44px,5vw,84px)/1.05 "Instrument Serif",Georgia,serif;
 <section id="morning"><div class="hold">
   <canvas id="meadow" role="img" aria-label="Sunrise over a mountain meadow full of wildflowers, with a Glazeline strip standing in the grass"></canvas>
   <div class="end"><h2>Your turn</h2><p>Free, for Windows 10 and 11.</p>
-    <div class="bar"><a class="get" id="get" href="https://github.com/jeffreyfrederick/glazeline/releases/latest"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8v9.7M5.8 8.5 10 12.7l4.2-4.2M3.4 17h13.2"/></svg>Download</a><a href="https://github.com/jeffreyfrederick/glazeline"><img src="icons/github.svg" width="21" height="21" alt="">GitHub</a></div></div>
+    <div class="bar"><a class="get" id="get" href="https://github.com/jeffreyfrederick/glazeline/releases/latest" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8v9.7M5.8 8.5 10 12.7l4.2-4.2M3.4 17h13.2"/></svg>Download</a><a href="https://github.com/jeffreyfrederick/glazeline"><img src="icons/github.svg" width="21" height="21" alt="">GitHub</a></div></div>
   <footer class="foot"><span>Glazeline, by Jeffrey Scott Frederick</span><nav><a href="https://github.com/jeffreyfrederick/glazeline">GitHub</a><a href="https://www.gofundme.com/f/keeping-my-home-with-a-terminal-brain-tumor">Support Me</a><a href="https://jeffreyscottfrederick.com">More from Jeffrey</a></nav></footer>
 </div></section>
 <nav id="rail" aria-label="Where you are on the page"><i aria-hidden="true"></i></nav>
+<script>
+// loader.js
+// The loader. It gets everything ready behind the curtain: files, both scenes, every effect drawn once. After that nothing heavy is left to do while somebody scrolls
+{
+const box = document.getElementById('load'), root = document.documentElement, need = { hero: 2, meadow: 3, strip: 1, clips: 4 }, done = { hero: 0, meadow: 0, strip: 0, clips: 0 }, total = Object.values(need).reduce((a, b) => a + b); let open, shut = true;
+const opened = new Promise(r => open = r), nap = ms => new Promise(r => setTimeout(r, ms)), hold = e => { if (shut && !(e.type === 'keydown' && !/^(Arrow|Page|Home|End| )/.test(e.key))) e.preventDefault(); };
+for (const t of ['wheel', 'touchmove', 'keydown']) addEventListener(t, hold, { passive: false });
+const tell = (k, v) => { done[k] = Math.max(done[k], Math.min(1, v)); const p = Object.keys(need).reduce((s, q) => s + need[q] * done[q], 0) / total; box?.style.setProperty('--p', p.toFixed(3)); };
+// clips are kept on the visitor's computer after the first visit, so they never have to download twice
+const KEEP = 'glazeline-clips'; let sizes = {};
+async function clip(url) { const at = (got, of) => { sizes[url] = of ? got / of : 0; tell('clips', Object.values(sizes).reduce((a, b) => a + b, 0) / 3); }; at(0, 1); let store = null, res = null;
+  try { store = await caches.open(KEEP); res = await store.match(url); } catch {} 
+  if (!res) { res = await fetch(url); if (!res.ok) throw new Error(url); if (store) { const copy = res.clone(); (async () => { try { await store.put(url, copy); const full = new URL(url, document.baseURI); for (const k of await store.keys()) { const o = new URL(k.url); if (o.pathname === full.pathname && o.search !== full.search) await store.delete(k); } } catch {} })(); } }
+  const of = +res.headers.get('content-length') || 0, parts = []; let got = 0; if (!res.body) { const b = await res.blob(); at(1, 1); return b; }
+  for (const rd = res.body.getReader();;) { const { done: end, value } = await rd.read(); if (end) break; parts.push(value); got += value.length; if (of) at(Math.min(got, of), of); } at(1, 1); return new Blob(parts, { type: 'video/mp4' }); }
+window.curtain = { tell, clip, opened, nap, get shut() { return shut; },
+  // must: things the page can't start without. nice: worth a short wait, but a slow connection doesn't hold anybody up
+  async lift(must, nice) { const t0 = performance.now(); await Promise.race([must, nap(14000)]); await Promise.race([nice, nap(5000)]); for (const k in need) tell(k, 1); await nap(Math.max(380, 900 - (performance.now() - t0)));
+    box?.classList.add('done'); await nap(box ? 420 : 0); shut = false; root.classList.add('open'); open(); await nap(900); box?.remove(); } };
+document.fonts.load('italic 900 32px Geist').then(() => box?.classList.add('named'));
+}
+</script>
 <script>
 // hero.js
 // Glazeline hero: one WebGL2 scene, no libraries.
@@ -489,31 +528,35 @@ function target(w, h, ms) {
 function free(t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); if (t.ms) { gl.deleteFramebuffer(t.ms); t.rb.forEach(r => gl.deleteRenderbuffer(r)); } }
 let HDR, samples = 0;
 
-function resize() {
+// only the picture buffers. Cheap enough to do while somebody is watching
+function buffers() {
   const cw = hero.clientWidth, ch = hero.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2) * quality;
   W = Math.max(2, Math.round(cw * dpr)); H = Math.max(2, Math.round(ch * dpr)); canvas.width = W; canvas.height = H;
   if (tg) [tg.scene, tg.cloud, ...tg.mips].forEach(free);
   tg = { scene: target(W, H, samples), cloud: target(Math.max(2, W / (3 * dpr) | 0), Math.max(2, H / (3 * dpr) | 0)), mips: [] };
   for (let i = 0, w = W, h = H; i < 6; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); tg.mips.push(target(w, h)); }
+}
+function resize() {
+  buffers(); const cw = hero.clientWidth, ch = hero.clientHeight;
   // camera: low on the slope, looking up at the crest
   const asp = cw / ch, tan = Math.tan(18 * Math.PI / 180), tall = asp < .8, crest = tall ? .02 : -.20, cam = [0, .42, 9];
   const pitch = Math.atan((.9 - cam[1]) / cam[2]) + Math.atan(-crest * tan), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const f = [0, sp, -cp], r = [1, 0, 0], u = [0, cp, sp];
   const V = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, 0, -(u[1] * cam[1] + u[2] * cam[2]), f[1] * cam[1] + f[2] * cam[2], 1]);
-  view = { cam, f, r, u, tan, asp, vp: M.mul(M.persp(tan, asp, .3, 80), V) };
+  view = { cw, cam, f, r, u, tan, asp, vp: M.mul(M.persp(tan, asp, .3, 80), V) };
   const seen = 2 * tan * 8.9 * asp, sh = tall ? .36 : .47, sw = Math.min(seen * (tall ? .93 : .86), 9.4);
   strip.geo = [sw / 2, tall ? 1.0 : .955, sh, .12]; strip.w = Math.round(sw / sh * 64);
   strip.zone = [strip.w < 620 ? 150 : 172, strip.w < 620 ? strip.w + 60 : strip.w - 168];
   strip.scale = Math.min(3, Math.max(1.5, W * .86 / strip.w)); drawBand(); drawStatic();
   // grass: about even on screen, short right in front of the strip
-  bladeMax = Math.round((cw * ch > 500000 ? 46000 : 24000) * density); const data = new Float32Array(bladeMax * 8); let keep = seed; seed = 77;
+  bladeMax = Math.round(cw * ch > 500000 ? 46000 : 24000); const data = new Float32Array(bladeMax * 8); let keep = seed; seed = 77;
   for (let i = 0; i < bladeMax; i++) {
     const q = rnd(), z = i < bladeMax * .16 ? -.5 + rnd() * 1.1 : 9 - 1.15 * Math.pow(8.9 / 1.15, Math.pow(q, .62)), dist = 9 - z, x = (rnd() * 2 - 1) * (tan * asp * dist * 1.12 + .6);
     const near = Math.min(1, Math.max(0, (z - .1) / 4.5)), front = z > strip.geo[3] - .02 && Math.abs(x) < sw / 2 + .5;
     let h = (.15 + .13 * rnd()) * (1 + near * .55); if (front) h *= .80 + .35 * near; if (z < .1) h = Math.abs(x) < sw / 2 ? .1 : .2 + rnd() * .16; if (rnd() > .965) h *= 1.5;
     data.set([x, z, h, (.0045 + .0035 * rnd()) * (.5 + dist * .11), (rnd() - .5) * 1.7, rnd() * 5, rnd(), rnd()], i * 8);
   }
-  seed = keep; gl.bindBuffer(gl.ARRAY_BUFFER, bufG); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); blades = bladeMax;
+  seed = keep; gl.bindBuffer(gl.ARRAY_BUFFER, bufG); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); blades = Math.round(bladeMax * density);
 }
 
 function setup() {
@@ -536,8 +579,8 @@ function draw() {
   shells.filter(s => s.t > 0).map(s => ({ s, i: (1 - Math.exp(-s.t * 26)) * Math.exp(-s.t * (s.type === 1 ? 1.05 : 1.55)) * (1.25 + 1.5 * Math.exp(-s.t * 7)) * Math.min(1.5, s.type > 3 ? 1.1 : s.r / 4.6) })).sort((a, b) => b.i - a.i).slice(0, MAXL).forEach(({ s, i }, k) => {
     const c = s.c.map((q, n) => (q * .8 + (s.type === 3 ? s.b[n] : q) * .2) * .93 + .07), d = s.p.map((q, n) => q - v.cam[n]), l = Math.hypot(...d);
     LD.set(d.map(q => q / l), k * 3); LC.set(c.map(q => q * i * tune.light), k * 3); LP.set([s.p[0] * .58, 1.1 + (s.p[1]) * .24, -2.2], k * 3); LX[k] = .5 + s.p[0] * .36 / (strip.geo[0] * 2); });
-  const css = hero.style, two = shells.filter(s => s.t > 0).map(s => ({ s, i: (1 - Math.exp(-s.t * 26)) * Math.exp(-s.t * 1.5) * 1.5 * tune.light })).sort((a, b) => b.i - a.i);
-  for (let k = 0; k < 2; k++) { const q = two[k], n = k + 1; if (q) { css.setProperty('--x' + n, ((q.s.nx * .5 + .5) * hero.clientWidth).toFixed(0) + 'px'); css.setProperty('--c' + n, q.s.c.map(c => Math.round(255 * Math.min(1, c * .85 + .15))).join(' ')); } css.setProperty('--a' + n, q ? Math.min(1, q.i).toFixed(3) : '0'); }
+  const css = hero.style, heroW = view.cw, two = shells.filter(s => s.t > 0).map(s => ({ s, i: (1 - Math.exp(-s.t * 26)) * Math.exp(-s.t * 1.5) * 1.5 * tune.light })).sort((a, b) => b.i - a.i);
+  for (let k = 0; k < 2; k++) { const q = two[k], n = k + 1; const say = (k, v) => { if (lit[k + n] !== v) css.setProperty(k + n, lit[k + n] = v); }; if (q) { say('--x', ((q.s.nx * .5 + .5) * heroW).toFixed(0) + 'px'); say('--c', q.s.c.map(c => Math.round(255 * Math.min(1, c * .85 + .15))).join(' ')); } say('--a', q ? (Math.round(Math.min(1, q.i) * 100) / 100).toString() : '0'); }
   // shine state in strip px and in the world
   let sh = [0, 0, 0, 0], sx = 0, sp = 0, item = null;
   if (strip.shine) { const q = strip.shine, u = Math.min(1, q.t), w = q.b - q.a, mid = strip.w / 2 - strip.zone[0]; const lap = Math.round((strip.off + mid - (q.a + q.b) / 2) / strip.band) * strip.band;
@@ -573,13 +616,21 @@ function draw() {
 }
 
 // ---------------------------------------------------------------- run
-let last = 0, on = true, slow = 0, count = 0, running = false;
+let lit = {}, last = 0, on = true, slow = 0, count = 0, running = false;
 function frame(now) {
   if (!running) return; requestAnimationFrame(frame); if (!on || document.hidden) { last = 0; return; }
   const dt = last ? (now - last) / 1000 : 1 / 60; last = now; simulate(Math.min(dt, .05)); draw();
   // keep it smooth: if the machine can't hold the pace, lower the resolution, then thin the grass
-  if (dt < .25) { slow += dt; if (++count === 90) { const avg = slow / count; slow = count = 0; if (avg > .0215) { if (quality > .62) { quality *= .82; resize(); } else if (density > .5) { density *= .7; resize(); } } } }
+  if (dt < .25) { slow += dt; if (++count === 90) { const avg = slow / count; slow = count = 0; if (avg > .0215) { if (lower()) draw(); } } }
 }
+function lower() { if (quality > .62) { quality *= .82; buffers(); return true; } if (density > .5) { density *= .7; blades = Math.round(bladeMax * density); return true; } return false; }
+// behind the curtain: draw every kind of burst, the flare and the stars once, so the graphics card has met them all, then time a busy frame and settle on a size this computer can hold
+async function warm() { const px = new Uint8Array(4), done = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+  shells = []; [0, 1, 2, 3].forEach((type, i) => burstAt(-.6 + i * .4, .5, { t: .4 + i * .2, type })); WORDS.forEach((_, k) => wordAt(k, .5)); burstAt(0, .4, { t: -.5 }); const [a, b] = strip.spans[0] || [0, 300];
+  const t0 = performance.now(); let slowly = false;
+  for (const at of [.34, .5, .72]) { const t1 = performance.now(); if (slowly) break; strip.shine = { t: at, a, b, base: strip.off }; strip.off = (a + b) / 2 - strip.w / 2 + strip.zone[0]; draw(); done(); if (at > .34 && performance.now() - t1 > 60) { slowly = true; while (lower()); } curtain.tell('hero', .5 + at * .4); await curtain.nap(0); }
+  shells.length = Math.min(shells.length, 5); for (let k = 0; k < 5 && !slowly && performance.now() - t0 < 2500; k++) { let best = 99; for (let j = 0; j < 4 && best > 12; j++) { const t1 = performance.now(); draw(); draw(); done(); best = Math.min(best, (performance.now() - t1) / 2); } if (best < 14 || !lower()) break; draw(); done(); await curtain.nap(0); }
+  shells = []; strip.shine = null; strip.off = 0; next = .2; nextWord = 14; lastWord = -1; T = 0; draw(); }
 function poster() { // one good moment, held still
   shells = []; burstAt(-.42, .52, { t: .62, type: 3, depth: 27 }); burstAt(.46, .60, { t: 1.0, type: 1, depth: 28 }); burstAt(.05, .30, { t: .35, type: 0, depth: 33 }); draw();
 }
@@ -593,14 +644,14 @@ function place() { for (const el of document.querySelectorAll('[data-lit]')) el.
 async function boot() {
   try { if (!gl) throw new Error('no webgl2');
     await Promise.all(['700 32px Geist', 'italic 900 32px Geist'].map(f => document.fonts.load(f))).catch(() => {});
-    setup(); resize(); controls(); fit(); place();
-    let wait; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { resize(); fit(); place(); if (still.matches) poster(); }, 120); }).observe(hero);
+    curtain.tell('hero', .15); await curtain.nap(30); setup(); resize(); controls(); fit(); place(); let size = hero.clientWidth + 'x' + hero.clientHeight;
+    let wait; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { const s = hero.clientWidth + 'x' + hero.clientHeight; if (s === size) return; size = s; resize(); fit(); place(); if (still.matches) poster(); }, 120); }).observe(hero);
     new IntersectionObserver(e => { on = e[0].isIntersecting; last = 0; }).observe(hero); still.addEventListener('change', start);
     window.heroScene = { simulate, draw, burstAt, wordAt, tune, poster, clear: () => { shells = []; next = 99; }, stop: () => { running = false; }, strip, get shells() { return shells; } };
-    if (!window.HOLD) start();
-  } catch (e) { console.error(e); canvas.style.display = 'none'; $('fail').style.display = 'block'; }
+    if (!window.HOLD && !still.matches) await warm(); curtain.tell('hero', 1); if (!window.HOLD) curtain.opened.then(start);
+  } catch (e) { curtain.tell('hero', 1); console.error(e); canvas.style.display = 'none'; $('fail').style.display = 'block'; }
 }
-boot();
+window.heroReady = boot();
 }
 </script>
 <script>
@@ -611,7 +662,7 @@ boot();
 const W = 2560, S = 96, H = 928, TOP = 464, LOOP = 2843.48, SPEED = 200.01, L = 338, R = 2292; // strip pixels, twice normal size
 const ITEMS = [[244, 612], [1004, 684], [1884, 513], [2543, 201]]; // where the words of each headline sit in the loop, without the badge or icon
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, pic = src => { const i = new Image(); i.src = src; return i; };
-const plain = pic('media/base.png?v=1'), base = mk(W, S), band = pic('media/band.png?v=1'), view = mk(W, H), c = view.getContext('2d'), ink = mk(W, S), ic = ink.getContext('2d'), glow = mk(160, 1), gc = glow.getContext('2d'), wash = mk(W, S), wc = wash.getContext('2d'), tmp = mk(W, S), tc = tmp.getContext('2d');
+const plain = pic('media/base.png?v=2'), base = mk(W, S), band = pic('media/band.png?v=2'), view = mk(W, H), c = view.getContext('2d'), ink = mk(W, S), ic = ink.getContext('2d'), glow = mk(160, 1), gc = glow.getContext('2d'), wash = mk(W, S), wc = wash.getContext('2d'), tmp = mk(W, S), tc = tmp.getContext('2d');
 const cl = x => Math.min(1, Math.max(0, x)), ease = x => { x = cl(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 let off = 900, target = null; view.className = 'clip strip on';
 const fade = ic.createLinearGradient(336, 0, 2288, 0); [[0, 0], [.0115, 1], [.917, 1], [1, 0]].forEach(([p, a]) => fade.addColorStop(p, `rgba(0,0,0,${a})`));
@@ -627,7 +678,7 @@ function pop(t) { const at = q => { let x = q[0] - off; while (x < -700) x += LO
   const x = at(target), w = target[1], k = spring((t - .08) * 1.35), s = 1 + Math.min(.40, 136 / w) * k; c.globalCompositeOperation = 'lighter'; c.save(); c.beginPath(); c.rect(L, 0, R - L, H); c.clip(); if (x > L) c.drawImage(ink, L, 0, x - L, S, L, TOP, x - L, S); if (x + w < R) c.drawImage(ink, x + w, 0, R - x - w, S, x + w, TOP, R - x - w, S);
   c.translate(x - Math.min(14, w * (s - 1) / 2), TOP + 48 - 84 * k); c.scale(s, s); c.drawImage(ink, x, 0, w, S, 0, -48, w, S); c.restore(); }
 // Shine. The light is lifted from the app's own recording and follows it frame by frame: where the beam is, how the letters dim, when each star blooms. Only the words underneath are live, so the strip never has to jump
-const light1 = pic('media/shine.png?v=1'), plainDim = pic('media/base_dim.png?v=1'), baseDim = mk(W, S), bandDim = pic('media/band_dim.png?v=1');
+const light1 = pic('media/shine.png?v=2'), plainDim = pic('media/base_dim.png?v=2'), baseDim = mk(W, S), bandDim = pic('media/band_dim.png?v=2');
 const curve = (xs, ys) => x => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[ys.length - 1]; };
 const dimOf = curve([60,62,63,64,65,66,67,68,69,70,71,72,110,111,112,113,114,115,116,117,118,119,122], [0,0,0.05,0.19,0.35,0.5,0.66,0.78,0.88,0.95,0.99,1,1,0.95,0.86,0.75,0.62,0.5,0.36,0.2,0.1,0.03,0]), beamOf = curve([62,63,64,65,66,67,68,69,70,71,109,110,111,112,113,114,115,116,117,118], [0,0.12,0.26,0.4,0.54,0.68,0.8,0.89,0.97,1,1,0.97,0.9,0.78,0.68,0.54,0.4,0.26,0.12,0]);
 function letterSet(src) { ic.globalCompositeOperation = 'copy'; ic.drawImage(src, -off, 0); ic.globalCompositeOperation = 'lighter'; ic.drawImage(src, LOOP - off, 0); ic.globalCompositeOperation = 'destination-in'; ic.fillStyle = fade; ic.fillRect(0, 0, W, S); ic.globalCompositeOperation = 'destination-over'; ic.fillStyle = '#000'; ic.fillRect(0, 0, W, S); }
@@ -673,8 +724,8 @@ const items = LIST.map(([name, said, file, from, done, to, back, pose], n) => {
 cam.append(glazeStrip.view);
 let now = -1, seen = false, live = null, last = 0;
 // a clip is loaded whole before it plays, so it can start on the exact frame. If one way of loading stalls, it tries the plain way
-const load = it => it.ready ??= (async () => { const v = it.v, url = `media/${it.file}.mp4?v=1`, ok = () => new Promise(r => { if (v.readyState > 1) return r(true); v.onloadeddata = () => r(true); v.onerror = () => r(false); v.load(); setTimeout(() => r(v.readyState > 1), 6000); });
-  try { v.src = URL.createObjectURL(await (await fetch(url)).blob()); } catch { v.src = url; } if (!await ok()) { v.src = url; await ok(); } })();
+const load = it => it.ready ??= (async () => { const v = it.v, url = `media/${it.file}.mp4?v=2`, ok = () => new Promise(r => { if (v.readyState > 1) return r(true); v.onloadeddata = () => r(true); v.onerror = () => r(false); v.load(); setTimeout(() => r(v.readyState > 1), 6000); });
+  try { v.src = URL.createObjectURL(await curtain.clip(url)); } catch { v.src = url; } if (!await ok()) { v.src = url; await ok(); } })();
 const seek = (v, t) => new Promise(r => { if (!v.addEventListener) { v.currentTime = t; return r(); } v.addEventListener('seeked', r, { once: true }); v.currentTime = t; setTimeout(r, 400); });
 async function go(k) { const it = items[k]; now = k; it.replay = false; live = null; cam.classList.toggle('back', it.far);
   items.forEach((q, i) => { q.b.setAttribute('aria-pressed', i === k); q.h.classList.toggle('on', i === k); q.h.setAttribute('aria-hidden', i !== k); if (i !== k) { if (q.file) q.v.classList.remove('on'); setTimeout(() => { if (now !== i) q.v.pause(); }, 400); } });
@@ -688,7 +739,11 @@ const paint = dt => glazeStrip.draw(dt, live && { kind: live.kind, t: live.v.cur
 function tick(ms) { if (!seen) return; const dt = last ? Math.min(.05, (ms - last) / 1000) : 0; last = ms; if (live) { keepUp(live); if (!live.file && live.v.on) live.v.currentTime += dt * live.v.playbackRate; if (!live.busy && live.v.currentTime >= live.to) again(live); } if (!window.HOLD) paint(dt); requestAnimationFrame(tick); }
 addEventListener('scroll', follow, { passive: true }); addEventListener('resize', follow);
 new IntersectionObserver(e => { const s = e[e.length - 1].isIntersecting; if (s === seen) return; seen = s; last = 0; if (!s) { items.forEach(q => q.v.pause()); now = -1; live = null; return; } follow(); if (!still.matches) requestAnimationFrame(tick); }).observe(sec);
-glazeStrip.ready.then(() => paint(0)); (async () => { for (const q of items) await load(q); })();
+// each clip and each effect gets drawn once behind the curtain
+const meet = async q => { await load(q); if (q.file && q.v.readyState > 1) glazeStrip.draw(0, { kind: q.kind, t: 1, video: q.v }); };
+const strips = glazeStrip.ready.then(() => { for (const [kind, t] of [['shine', 1.33], ['pop', .19], ['ripple', 1.5]]) glazeStrip.draw(0, { kind, t }); paint(0); curtain.tell('strip', 1); }).catch(() => {});
+const first = strips.then(() => meet(items[0])), rest = first.then(async () => { for (const q of items) await meet(q); if (!live) paint(0); });
+addEventListener('DOMContentLoaded', () => curtain.lift(Promise.all([window.heroReady, window.meadowReady, first]), rest));
 
 // stars: one still sheet and one that slowly twinkles
 function stars() { let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647; fix.querySelectorAll('.sky').forEach((cv, k) => { const d = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight, c = cv.getContext('2d'); cv.width = W * d; cv.height = H * d; c.scale(d, d);
@@ -902,16 +957,20 @@ const read = () => { const r = sec.getBoundingClientRect(), room = r.height - in
 let on = false, last = 0, slow = 0, count = 0;
 function frame(now) { if (!window.HOLD) requestAnimationFrame(frame); if (!on || document.hidden) { last = 0; return; } const dt = last ? (now - last) / 1000 : 1 / 60; last = now; T += Math.min(dt, .05); shown += (prog - shown) * (1 - Math.exp(-Math.min(dt, .05) * 5)); draw();
   sec.classList.toggle('thanking', T - thank < 7.6);
-  if (dt < .25) { slow += dt; if (++count === 90) { if (slow / count > .0215 && quality > .55) { quality *= .82; view = camera(); } slow = count = 0; } } }
+  if (dt < .25) { slow += dt; if (++count === 90) { if (slow / count > .0215 && quality > .55) { quality *= .82; view = camera(); draw(); } slow = count = 0; } } }
 function plant(x, y, size = .75) { const v = view, d = [x * v.tan * v.asp, v.f[1] + y * v.tan * v.u[1], v.f[2] + y * v.tan * v.u[2]]; if (d[1] > -.02) return; let t = 2; for (; t < 22; t += .06) if (CAMY + d[1] * t < ground(d[0] * t, d[2] * t)) break; touches[ti++ % 12] = [d[0] * t, d[2] * t, T, size + t * .045]; if (still.matches) { T += 2; draw(); } }
-async function boot() { try { if (!gl) throw new Error('no webgl2'); await Promise.all(['700 32px Geist', 'italic 900 32px Geist'].map(f => document.fonts.load(f))).catch(() => {}); setup(); build(); read(); let w;
-    new ResizeObserver(() => { clearTimeout(w); w = setTimeout(() => { build(); read(); if (still.matches) { shown = 1; draw(); } }, 140); }).observe(stage); addEventListener('scroll', read, { passive: true });
+// behind the curtain: draw night, sunrise, full bloom and the thank-you once, then settle on a size this computer can hold
+async function warm() { const px = new Uint8Array(4), done = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; let k = 0, slowly = false; T = 5; const t0 = performance.now();
+  for (const p of [.1, .35, .6, .85, 1]) { if (slowly && p < 1) continue; const t1 = performance.now(); shown = p; thank = p === 1 ? T - 2.5 : -99; draw(); done(); if (p > .1 && !slowly && performance.now() - t1 > 60) { slowly = true; quality = .55; view = camera(); } curtain.tell('meadow', .6 + ++k * .07); await curtain.nap(0); } thank = -99;
+  while (!slowly && performance.now() - t0 < 2500) { let best = 99; for (let j = 0; j < 4 && best > 12; j++) { const t1 = performance.now(); draw(); draw(); done(); best = Math.min(best, (performance.now() - t1) / 2); } if (best < 14 || quality <= .55) break; quality *= .82; view = camera(); draw(); done(); await curtain.nap(0); } shown = prog; T = 0; draw(); }
+async function boot() { try { if (!gl) throw new Error('no webgl2'); await window.heroReady; await Promise.all(['700 32px Geist', 'italic 900 32px Geist'].map(f => document.fonts.load(f))).catch(() => {}); curtain.tell('meadow', .1); await curtain.nap(30); setup(); curtain.tell('meadow', .3); await curtain.nap(30); build(); read(); curtain.tell('meadow', .6); let w, size = stage.clientWidth + 'x' + stage.clientHeight;
+    new ResizeObserver(() => { clearTimeout(w); w = setTimeout(() => { const s = stage.clientWidth + 'x' + stage.clientHeight; if (s === size) return; size = s; build(); read(); if (still.matches) { shown = 1; draw(); } }, 140); }).observe(stage); addEventListener('scroll', read, { passive: true });
     new IntersectionObserver(e => { on = e[0].isIntersecting; last = 0; }, { rootMargin: '20%' }).observe(sec);
     canvas.addEventListener('pointerdown', e => { const r = canvas.getBoundingClientRect(); plant((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); });
-    $('get').addEventListener('click', e => { e.preventDefault(); if (still.matches) return; thank = T; for (let i = 0; i < 6; i++) setTimeout(() => plant((rnd() * 2 - 1) * .9, -.35 - rnd() * .5, 1), i * 160); });
-    window.meadow = { set: (p, t) => { shown = p; T = t; }, thank: age => { thank = T - age; }, draw, plant }; if (still.matches) { shown = 1; draw(); } else if (!window.HOLD) requestAnimationFrame(frame);
-  } catch (e) { console.error(e); sec.classList.add('fail', 'up'); } }
-boot();
+    $('get').addEventListener('click', () => { if (still.matches) return; thank = T; for (let i = 0; i < 6; i++) setTimeout(() => plant((rnd() * 2 - 1) * .9, -.35 - rnd() * .5, 1), i * 160); });
+    window.meadow = { set: (p, t) => { shown = p; T = t; }, thank: age => { thank = T - age; }, draw, plant }; if (!window.HOLD && !still.matches) await warm(); if (still.matches) { shown = 1; draw(); } else if (!window.HOLD) requestAnimationFrame(frame);
+  } catch (e) { console.error(e); sec.classList.add('fail', 'up'); } curtain.tell('meadow', 1); }
+window.meadowReady = boot();
 }
 </script>
 <script>
@@ -923,9 +982,10 @@ const names = ['Top', ...window.play.items.map(q => q.b.textContent), 'Meadow'],
 const spots = () => { const a = top(play); return names.map((_, i) => i === 0 ? 0 : i === last ? document.documentElement.scrollHeight - innerHeight : a + (i - 1 + .02) * .78 * innerHeight); };
 const stops = names.map((name, i) => { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; s.textContent = name; b.append(s);
   b.addEventListener('click', () => scrollTo({ top: spots()[i], behavior: still.matches ? 'auto' : 'smooth' })); rail.append(b); return b; });
-function move() { const y = scrollY, s = spots(); let i = 0; while (i < last - 1 && y >= s[i + 1]) i++; const at = i + Math.min(1, Math.max(0, (y - s[i]) / (s[i + 1] - s[i] || 1)));
+let set = null; // where the stops are; measured again only when the window changes
+function move() { const y = scrollY, s = set ??= spots(); let i = 0; while (i < last - 1 && y >= s[i + 1]) i++; const at = i + Math.min(1, Math.max(0, (y - s[i]) / (s[i + 1] - s[i] || 1)));
   rail.style.setProperty('--at', at / last); rail.classList.toggle('on', y > innerHeight * .12); const here = at > last - .5 ? last : Math.floor(at + .001); stops.forEach((b, k) => k === here ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); }
-addEventListener('scroll', move, { passive: true }); addEventListener('resize', move); move();
+addEventListener('scroll', move, { passive: true }); addEventListener('resize', () => { set = null; move(); }); addEventListener('load', () => { set = null; }); move();
 }
 </script>
 <script>
