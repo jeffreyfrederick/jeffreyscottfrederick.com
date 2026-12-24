@@ -104,7 +104,7 @@ h2{margin:0;font:400 clamp(44px,5vw,84px)/1.05 "Instrument Serif",Georgia,serif;
 .clip{--w:max(125vw,770px);position:absolute;left:50%;bottom:0;width:var(--w);max-width:none;transform:translateX(-50%);opacity:0;mix-blend-mode:lighten;transition:opacity .25s}
 .clip.on{opacity:1}
 .src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
-.clip.strip{z-index:1;width:calc(var(--w)*.8);bottom:calc(var(--w)*-.115)}
+.clip.strip{z-index:1;opacity:1;transition:none;width:calc(var(--w)*.8)}.clip.low{bottom:0;mix-blend-mode:normal}.clip.tall{bottom:calc(var(--w)*-.115)}
 .sky-only{clip-path:inset(0 0 11.765%)}
 
 /* Morning */
@@ -202,6 +202,13 @@ window.curtain = { tell, clip, opened, nap, get shut() { return shut; },
   // must: things the page can't start without. nice: worth a short wait, but a slow connection doesn't hold anybody up
   async lift(must, nice) { const t0 = performance.now(); await Promise.race([must, nap(14000)]); await Promise.race([nice, nap(5000)]); for (const k in need) tell(k, 1); await nap(Math.max(380, 900 - (performance.now() - t0)));
     box?.classList.add('done'); await nap(box ? 420 : 0); shut = false; root.classList.add('open'); open(); await nap(900); box?.remove(); } };
+// The clocks. Every digit is drawn once, up front, and the time is put together from those pictures. Drawing fresh text each minute made some browsers pause
+curtain.digits = (font, h, base, fill) => { const cv = document.createElement('canvas'), c = cv.getContext('2d'), set = '0123456789:APM ', pad = 4, at = {}; c.font = font; let x = pad; const wide = s => c.measureText(s).width; for (const g of set) { at[g] = [x, Math.ceil(wide(g)) + pad * 2]; x += at[g][1] + pad; }
+  const step = {}; for (const a of set) for (const b of set) step[a + b] = wide(a + b) - wide(b); const own = Object.fromEntries([...set].map(g => [g, wide(g)])); cv.width = x; cv.height = h; c.font = font; c.fillStyle = fill(c); for (const g of set) c.fillText(g, at[g][0] + pad, base);
+  return (to, text, mid, y, k = 1) => { text = text.replace(/\s/g, ' '); const ch = [...text]; let w = own[ch[ch.length - 1]] || 0; for (let i = 0; i < ch.length - 1; i++) w += step[ch[i] + ch[i + 1]] || 0; let p = mid / k - w / 2; ch.forEach((g, i) => { if (at[g]) to.drawImage(cv, at[g][0], 0, at[g][1], h, Math.round(p - pad) * k, y, at[g][1] * k, h * k); p += step[g + ch[i + 1]] || 0; }); }; };
+curtain.time = () => (window.CLOCK || (() => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })))();
+// tells a scene when it's really on screen. (Touching the edge doesn't count)
+curtain.watch = (el, tell, extra = 0) => { let was = null; const look = () => { const r = el.getBoundingClientRect(), e = innerHeight * extra, s = r.top < innerHeight - 1 + e && r.bottom > 1 - e; if (s !== was) tell(was = s); }; addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look(); };
 document.fonts.load('italic 900 32px Geist').then(() => box?.classList.add('named'));
 }
 </script>
@@ -467,10 +474,10 @@ function drawStatic() {
   const brand = strip.zone[0]; c.fillStyle = '#cf0000'; c.fillRect(0, 0, brand, 64);
   c.fillStyle = '#fff'; c.font = `italic 900 ${brand < 160 ? 22 : 27}px Geist, Arial, sans-serif`; c.textAlign = 'center'; c.fillText('GLAZELINE', brand / 2, 33);
   g = c.createLinearGradient(brand, 0, brand + 14, 0); g.addColorStop(0, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(brand, 0, 14, 64);
-  if (strip.zone[1] < w - 20) { const d = new Date(); c.font = '700 27px Geist, Arial, sans-serif'; g = c.createLinearGradient(0, 20, 0, 44); g.addColorStop(0, '#b9b9bd'); g.addColorStop(.6, '#fff'); c.fillStyle = g;
-    c.fillText(d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), (strip.zone[1] + w) / 2, 33); }
-  upload(strip.tS, cv, false);
+  strip.plain = cv; strip.face = document.createElement('canvas'); strip.face.width = cv.width; strip.face.height = cv.height;
+  strip.digits = curtain.digits(`700 ${27 * s}px Geist, Arial, sans-serif`, Math.ceil(64 * s), 33 * s, c => { c.textBaseline = 'middle'; const g = c.createLinearGradient(0, 20 * s, 0, 44 * s); g.addColorStop(0, '#b9b9bd'); g.addColorStop(.6, '#fff'); return g; }); clock();
 }
+function clock() { const c = strip.face.getContext('2d'), w = strip.w, s = strip.scale; c.globalCompositeOperation = 'copy'; c.drawImage(strip.plain, 0, 0); c.globalCompositeOperation = 'source-over'; if (strip.zone[1] < w - 20) strip.digits(c, curtain.time(), (strip.zone[1] + w) / 2 * s, 0); upload(strip.tS, strip.face, false); }
 
 // ---------------------------------------------------------------- scene state
 const COLORS = [[1, .62, .18], [1, .16, .20], [.22, .45, 1], [.20, 1, .52], [.72, .30, 1], [.25, .90, 1], [1, .36, .72], [.92, .94, 1], [1, .42, .08]];
@@ -573,9 +580,10 @@ function setup() {
 }
 
 // ---------------------------------------------------------------- draw
+const LP = new Float32Array(MAXL * 3), LD = new Float32Array(MAXL * 3), LC = new Float32Array(MAXL * 3), LX = new Float32Array(MAXL);
 function draw() {
-  const minute = Math.floor(Date.now() / 60000); if (minute !== strip.minute) { strip.minute = minute; drawStatic(); }
-  const LP = new Float32Array(MAXL * 3), LD = new Float32Array(MAXL * 3).fill(0), LC = new Float32Array(MAXL * 3), LX = new Float32Array(MAXL).fill(-9), v = view;
+  const minute = Math.floor(Date.now() / 60000); if (minute !== strip.minute) { strip.minute = minute; clock(); }
+  LP.fill(0); LD.fill(0); LC.fill(0); LX.fill(-9); const v = view;
   shells.filter(s => s.t > 0).map(s => ({ s, i: (1 - Math.exp(-s.t * 26)) * Math.exp(-s.t * (s.type === 1 ? 1.05 : 1.55)) * (1.25 + 1.5 * Math.exp(-s.t * 7)) * Math.min(1.5, s.type > 3 ? 1.1 : s.r / 4.6) })).sort((a, b) => b.i - a.i).slice(0, MAXL).forEach(({ s, i }, k) => {
     const c = s.c.map((q, n) => (q * .8 + (s.type === 3 ? s.b[n] : q) * .2) * .93 + .07), d = s.p.map((q, n) => q - v.cam[n]), l = Math.hypot(...d);
     LD.set(d.map(q => q / l), k * 3); LC.set(c.map(q => q * i * tune.light), k * 3); LP.set([s.p[0] * .58, 1.1 + (s.p[1]) * .24, -2.2], k * 3); LX[k] = .5 + s.p[0] * .36 / (strip.geo[0] * 2); });
@@ -629,7 +637,7 @@ async function warm() { const px = new Uint8Array(4), done = () => { gl.bindFram
   shells = []; [0, 1, 2, 3].forEach((type, i) => burstAt(-.6 + i * .4, .5, { t: .4 + i * .2, type })); WORDS.forEach((_, k) => wordAt(k, .5)); burstAt(0, .4, { t: -.5 }); const [a, b] = strip.spans[0] || [0, 300];
   const t0 = performance.now(); let slowly = false;
   for (const at of [.34, .5, .72]) { const t1 = performance.now(); if (slowly) break; strip.shine = { t: at, a, b, base: strip.off }; strip.off = (a + b) / 2 - strip.w / 2 + strip.zone[0]; draw(); done(); if (at > .34 && performance.now() - t1 > 60) { slowly = true; while (lower()); } curtain.tell('hero', .5 + at * .4); await curtain.nap(0); }
-  shells.length = Math.min(shells.length, 5); for (let k = 0; k < 5 && !slowly && performance.now() - t0 < 2500; k++) { let best = 99; for (let j = 0; j < 4 && best > 12; j++) { const t1 = performance.now(); draw(); draw(); done(); best = Math.min(best, (performance.now() - t1) / 2); } if (best < 14 || !lower()) break; draw(); done(); await curtain.nap(0); }
+  shells.length = Math.min(shells.length, 5); for (let k = 0; k < 5 && !slowly && performance.now() - t0 < 2500; k++) { let best = 99; for (let j = 0; j < 6 && best > 12; j++) { const t1 = performance.now(); draw(); draw(); done(); best = Math.min(best, (performance.now() - t1) / 2); } if (best < 22 || !lower()) break; draw(); done(); await curtain.nap(0); }
   shells = []; strip.shine = null; strip.off = 0; next = .2; nextWord = 14; lastWord = -1; T = 0; draw(); }
 function poster() { // one good moment, held still
   shells = []; burstAt(-.42, .52, { t: .62, type: 3, depth: 27 }); burstAt(.46, .60, { t: 1.0, type: 1, depth: 28 }); burstAt(.05, .30, { t: .35, type: 0, depth: 33 }); draw();
@@ -646,7 +654,7 @@ async function boot() {
     await Promise.all(['700 32px Geist', 'italic 900 32px Geist'].map(f => document.fonts.load(f))).catch(() => {});
     curtain.tell('hero', .15); await curtain.nap(30); setup(); resize(); controls(); fit(); place(); let size = hero.clientWidth + 'x' + hero.clientHeight;
     let wait; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { const s = hero.clientWidth + 'x' + hero.clientHeight; if (s === size) return; size = s; resize(); fit(); place(); if (still.matches) poster(); }, 120); }).observe(hero);
-    new IntersectionObserver(e => { on = e[0].isIntersecting; last = 0; }).observe(hero); still.addEventListener('change', start);
+    curtain.watch(hero, s => { on = s; last = 0; }); still.addEventListener('change', start);
     window.heroScene = { simulate, draw, burstAt, wordAt, tune, poster, clear: () => { shells = []; next = 99; }, stop: () => { running = false; }, strip, get shells() { return shells; } };
     if (!window.HOLD && !still.matches) await warm(); curtain.tell('hero', 1); if (!window.HOLD) curtain.opened.then(start);
   } catch (e) { curtain.tell('hero', 1); console.error(e); canvas.style.display = 'none'; $('fail').style.display = 'block'; }
@@ -662,16 +670,19 @@ window.heroReady = boot();
 const W = 2560, S = 96, H = 928, TOP = 464, LOOP = 2843.48, SPEED = 200.01, L = 338, R = 2292; // strip pixels, twice normal size
 const ITEMS = [[244, 612], [1004, 684], [1884, 513], [2543, 201]]; // where the words of each headline sit in the loop, without the badge or icon
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, pic = src => { const i = new Image(); i.src = src; return i; };
-const plain = pic('media/base.png?v=2'), base = mk(W, S), band = pic('media/band.png?v=2'), view = mk(W, H), c = view.getContext('2d'), ink = mk(W, S), ic = ink.getContext('2d'), glow = mk(160, 1), gc = glow.getContext('2d'), wash = mk(W, S), wc = wash.getContext('2d'), tmp = mk(W, S), tc = tmp.getContext('2d');
+const plain = pic('media/base.png?v=2'), base = mk(W, S), band = pic('media/band.png?v=2'), view = mk(W, H), high = view.getContext('2d'), low = mk(W, S), flat = low.getContext('2d', { alpha: false }), ink = mk(W, S), ic = ink.getContext('2d'), glow = mk(160, 1), gc = glow.getContext('2d'), wash = mk(W, S), wc = wash.getContext('2d'), tmp = mk(W, S), tc = tmp.getContext('2d');
 const cl = x => Math.min(1, Math.max(0, x)), ease = x => { x = cl(x); return x * x * x * (x * (x * 6 - 15) + 10); };
-let off = 900, target = null; view.className = 'clip strip on';
+// Two canvases: a thin one that's always there, just the strip, and a tall one that only appears while an effect leaves the strip
+let off = 900, target = null, c = high, Y = TOP; view.className = 'clip strip tall'; low.className = 'clip strip low on'; view.style.display = 'none';
 const fade = ic.createLinearGradient(336, 0, 2288, 0); [[0, 0], [.0115, 1], [.917, 1], [1, 0]].forEach(([p, a]) => fade.addColorStop(p, `rgba(0,0,0,${a})`));
 function letters() { ic.globalCompositeOperation = 'copy'; ic.drawImage(band, -off, 0); ic.globalCompositeOperation = 'lighter'; ic.drawImage(band, LOOP - off, 0); ic.globalCompositeOperation = 'destination-in'; ic.fillStyle = fade; ic.fillRect(0, 0, W, S); ic.globalCompositeOperation = 'destination-over'; ic.fillStyle = '#000'; ic.fillRect(0, 0, W, S); }
-// read the light along the top edge of the clip, and lay it over the strip
-function light(v) { const k = v.videoWidth / 3200, y = 723; gc.globalCompositeOperation = 'copy'; gc.drawImage(v, 320 * k, y * k, 2560 * k, 8 * k, 0, 0, 160, 1); gc.globalCompositeOperation = 'difference'; gc.drawImage(base, 0, 3, W, 8, 0, 0, 160, 1);
+// The light each clip throws on the strip was worked out ahead of time: one row of colors per frame. Nothing is read back from the video while it plays
+const LIGHT = {"fireworks": [0, 432], "word-fireworks": [432, 504], "confetti": [936, 612]}, glows = pic('media/light.png?v=2');
+const falloff = wc.createLinearGradient(0, 0, 0, S); [[0, 255], [.05, 215], [.17, 150], [.45, 66], [1, 30]].forEach(([p, a]) => falloff.addColorStop(p, `rgb(${a},${a},${a})`));
+function light(file, t) { const [from, n] = LIGHT[file]; gc.globalCompositeOperation = 'copy'; gc.drawImage(glows, 0, from + Math.min(n - 1, Math.max(0, Math.floor(t * 60 + .01))), 160, 1, 0, 0, 160, 1);
   tc.globalCompositeOperation = 'copy'; tc.drawImage(ink, 0, 0); tc.globalCompositeOperation = 'multiply'; tc.drawImage(glow, 0, 0, W, S);
-  wc.globalCompositeOperation = 'copy'; wc.drawImage(glow, 0, 0, W, S); wc.globalCompositeOperation = 'multiply'; const g = wc.createLinearGradient(0, 0, 0, S); [[0, 255], [.05, 215], [.17, 150], [.45, 66], [1, 30]].forEach(([p, a]) => g.addColorStop(p, `rgb(${a},${a},${a})`)); wc.fillStyle = g; wc.fillRect(0, 0, W, S);
-  c.globalCompositeOperation = 'lighter'; c.drawImage(wash, 0, TOP); c.globalAlpha = .8; c.drawImage(tmp, 0, TOP); c.globalAlpha = 1; }
+  wc.globalCompositeOperation = 'copy'; wc.drawImage(glow, 0, 0, W, S); wc.globalCompositeOperation = 'multiply'; wc.fillStyle = falloff; wc.fillRect(0, 0, W, S);
+  c.globalCompositeOperation = 'lighter'; c.drawImage(wash, 0, Y); c.globalAlpha = .8; c.drawImage(tmp, 0, Y); c.globalAlpha = 1; }
 const spring = x => x <= 0 ? 0 : 1.55 * Math.exp(-5.2 * x) * Math.sin(Math.min(x, 3) * 5.6);
 // Pop: the words of the headline nearest the middle jump up off the strip, all together, and snap back. They grow only as much as the space around them allows, so nothing else moves or gets covered
 function pop(t) { const at = q => { let x = q[0] - off; while (x < -700) x += LOOP; return x; }; if (t < .05) target = null; if (!target) target = ITEMS.map(q => [Math.abs(at(q) + q[1] / 2 - SPEED * (.2 - t) - 1300) + (q[1] < 300 ? 350 : 0), q]).sort((a, b) => a[0] - b[0])[0][1];
@@ -696,13 +707,18 @@ function ripple(t) { const u = cl((t - .05) / 2.9), wide = 430, head = L - wide 
   for (let x = a; x < b; x += 2) { const n = Math.min(2, b - x), d = Math.abs(head - x - 1) / wide; c.drawImage(ink, x, 0, n, S, x, TOP - (d < 1 ? 90 * Math.pow(.5 + .5 * Math.cos(d * Math.PI), 1.25) : 0), n, S); } c.restore(); }
 // The clock is live, in the app's own lettering. It's redrawn when the minute turns
 let minute = -1;
-const time = window.CLOCK || (() => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
-function clock() { const m = Math.floor(Date.now() / 60000); if (m === minute) return; minute = m; for (const [to, from, k] of [[base, plain, 1], [baseDim, plainDim, .592]]) { const b = to.getContext('2d'), g = b.createLinearGradient(0, 33, 0, 57); g.addColorStop(0, `rgb(${[1, 1, 1].map(() => 150 * k)})`); g.addColorStop(1, `rgb(${[1, 1, 1].map(() => 255 * k)})`);
-  b.globalCompositeOperation = 'copy'; b.drawImage(from, 0, 0); b.globalCompositeOperation = 'source-over'; b.fillStyle = g; b.font = '700 40.5px Geist, Arial, sans-serif'; b.textAlign = 'center'; b.textBaseline = 'alphabetic'; b.fillText(time(), 2420.3, 62); } }
-window.glazeStrip = { view, at(o) { off = o; }, ready: Promise.all([...[plain, band, light1, plainDim, bandDim].map(i => i.decode()), document.fonts.load('700 41px Geist').catch(() => {})]).then(clock),
-  draw(dt, fx) { if (minute > 0) clock(); off = (off + SPEED * dt) % LOOP; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H); c.drawImage(base, 0, TOP); letters(); const t = fx?.t ?? 0;
-    if (fx?.kind === 'pop' && t < 1.6) pop(t); else if (fx?.kind === 'ripple' && t < 3) ripple(t); else if (fx?.kind === 'shine') shine(t); else { c.globalCompositeOperation = 'lighter'; c.drawImage(ink, 0, TOP); }
-    if (fx?.video?.readyState > 1) light(fx.video); } };
+let digits = null, dimDigits = null;
+function clock() { const m = Math.floor(Date.now() / 60000); if (m === minute) return; minute = m; const shade = k => c => { const g = c.createLinearGradient(0, 33, 0, 57); g.addColorStop(0, `rgb(${[1, 1, 1].map(() => 150 * k)})`); g.addColorStop(1, `rgb(${[1, 1, 1].map(() => 255 * k)})`); return g; };
+  digits ??= curtain.digits('700 40.5px Geist, Arial, sans-serif', S, 62, shade(1)); dimDigits ??= curtain.digits('700 40.5px Geist, Arial, sans-serif', S, 62, shade(.592));
+  for (const [b, from, put] of [[baseC, plain, digits], [dimC, plainDim, dimDigits]]) { b.globalCompositeOperation = 'copy'; b.drawImage(from, 0, 0); b.globalCompositeOperation = 'source-over'; put(b, curtain.time(), 2420.3, 0); } }
+const baseC = base.getContext('2d'), dimC = baseDim.getContext('2d');
+let shown = false;
+window.glazeStrip = { view, low, at(o) { off = o; }, ready: Promise.all([...[plain, band, glows, light1, plainDim, bandDim].map(i => i.decode()), document.fonts.load('700 41px Geist').catch(() => {})]).then(clock),
+  draw(dt, fx) { if (minute > 0) clock(); off = (off + SPEED * dt) % LOOP; letters(); const t = fx?.t ?? 0, kind = fx?.kind, tall = kind === 'pop' ? t < 1.6 : kind === 'ripple' ? t < 3 : kind === 'shine' && t > .98 && t < 2.05;
+    c = tall ? high : flat; Y = tall ? TOP : 0; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (tall) c.clearRect(0, 0, W, H); c.drawImage(base, 0, Y);
+    if (tall) { if (kind === 'pop') pop(t); else if (kind === 'ripple') ripple(t); else shine(t); flat.globalCompositeOperation = 'copy'; flat.drawImage(view, 0, TOP, W, S, 0, 0, W, S); } else { c.globalCompositeOperation = 'lighter'; c.drawImage(ink, 0, Y); if (fx?.file) light(fx.file, t); }
+    if (tall !== shown) view.style.display = (shown = tall) ? '' : 'none'; }
+};
 }
 </script>
 <script>
@@ -721,26 +737,26 @@ const items = LIST.map(([name, said, file, from, done, to, back, pose], n) => {
   if (file) { Object.assign(v, { muted: true, playsInline: true, loop: true, preload: 'auto', className: 'clip sky-only' }); v.setAttribute('aria-hidden', 'true'); cam.append(v); }
   b.addEventListener('click', () => scrollTo({ top: scrollY + sec.getBoundingClientRect().top + (n + .02) * STEP * innerHeight, behavior: still.matches ? 'auto' : 'smooth' }));
   return { h, b, v, file, from, done, to, back, pose, start: n, p: 0, far: n > 2, kind: name.toLowerCase(), ready: file ? null : Promise.resolve() }; });
-cam.append(glazeStrip.view);
+cam.append(glazeStrip.low, glazeStrip.view);
 let now = -1, seen = false, live = null, last = 0;
 // a clip is loaded whole before it plays, so it can start on the exact frame. If one way of loading stalls, it tries the plain way
 const load = it => it.ready ??= (async () => { const v = it.v, url = `media/${it.file}.mp4?v=2`, ok = () => new Promise(r => { if (v.readyState > 1) return r(true); v.onloadeddata = () => r(true); v.onerror = () => r(false); v.load(); setTimeout(() => r(v.readyState > 1), 6000); });
   try { v.src = URL.createObjectURL(await curtain.clip(url)); } catch { v.src = url; } if (!await ok()) { v.src = url; await ok(); } })();
 const seek = (v, t) => new Promise(r => { if (!v.addEventListener) { v.currentTime = t; return r(); } v.addEventListener('seeked', r, { once: true }); v.currentTime = t; setTimeout(r, 400); });
 async function go(k) { const it = items[k]; now = k; it.replay = false; live = null; cam.classList.toggle('back', it.far);
-  items.forEach((q, i) => { q.b.setAttribute('aria-pressed', i === k); q.h.classList.toggle('on', i === k); q.h.setAttribute('aria-hidden', i !== k); if (i !== k) { if (q.file) q.v.classList.remove('on'); setTimeout(() => { if (now !== i) q.v.pause(); }, 400); } });
-  await load(it); if (now !== k) return; await seek(it.v, still.matches ? it.pose : it.from); if (now !== k) return; it.v.playbackRate = 1; if (it.file) it.v.classList.add('on'); live = it; if (seen && !still.matches) it.v.play().catch(() => {}); if (still.matches) paint(0); }
+  items.forEach((q, i) => { q.b.setAttribute('aria-pressed', i === k); q.h.classList.toggle('on', i === k); q.h.setAttribute('aria-hidden', i !== k); if (i !== k) { if (q.file) q.v.classList.remove('on'); setTimeout(() => { if (now === i || q.v.paused && Math.abs(q.v.currentTime - q.from) < .02) return; q.v.pause(); q.v.currentTime = q.from; }, 400); } });
+  await load(it); if (now !== k) return; { const to = still.matches ? it.pose : it.from; if (Math.abs(it.v.currentTime - to) > .02) await seek(it.v, to); } if (now !== k) return; it.v.playbackRate = 1; if (it.file) it.v.classList.add('on'); live = it; if (seen && !still.matches) it.v.play().catch(() => {}); if (still.matches) paint(0); }
 // stay on one and it plays again. The sky is empty by then, so only the sky starts over; the strip keeps going
 async function again(it) { it.replay = it.busy = true; it.v.playbackRate = 1; await seek(it.v, it.back); it.busy = false; if (now === items.indexOf(it) && seen) it.v.play().catch(() => {}); }
 function follow() { const r = sec.getBoundingClientRect(), p = Math.min(items.length - .0001, Math.max(0, -r.top / innerHeight / STEP)), k = Math.floor(p); items.forEach((q, i) => { q.p = Math.min(1, Math.max(0, p - i)); q.b.style.setProperty('--p', q.p); }); if (seen && k !== now) go(k); }
 // The effect runs at its own pace, but never falls behind the line: scroll faster and it plays faster, so it's done when the line is full
 function keepUp(it) { if (it.busy || it.replay || it.kind === 'shine') return; /* Shine always plays at the app's own speed */ const t = it.v.currentTime, late = it.from + (it.done - it.from) * Math.min(1, it.p / .88) - t, r = late > .05 && t < it.done ? Math.min(3.5, 1 + late * 3) : 1; if (Math.abs(it.v.playbackRate - r) > .08) it.v.playbackRate = r; }
-const paint = dt => glazeStrip.draw(dt, live && { kind: live.kind, t: live.v.currentTime, video: live.file && live.v });
+const paint = dt => glazeStrip.draw(dt, live && { kind: live.kind, t: live.v.currentTime, file: live.file });
 function tick(ms) { if (!seen) return; const dt = last ? Math.min(.05, (ms - last) / 1000) : 0; last = ms; if (live) { keepUp(live); if (!live.file && live.v.on) live.v.currentTime += dt * live.v.playbackRate; if (!live.busy && live.v.currentTime >= live.to) again(live); } if (!window.HOLD) paint(dt); requestAnimationFrame(tick); }
 addEventListener('scroll', follow, { passive: true }); addEventListener('resize', follow);
-new IntersectionObserver(e => { const s = e[e.length - 1].isIntersecting; if (s === seen) return; seen = s; last = 0; if (!s) { items.forEach(q => q.v.pause()); now = -1; live = null; return; } follow(); if (!still.matches) requestAnimationFrame(tick); }).observe(sec);
+curtain.watch(sec, s => { if (s === seen) return; seen = s; last = 0; if (!s) { items.forEach(q => q.v.pause()); now = -1; live = null; return; } follow(); if (!still.matches) requestAnimationFrame(tick); });
 // each clip and each effect gets drawn once behind the curtain
-const meet = async q => { await load(q); if (q.file && q.v.readyState > 1) glazeStrip.draw(0, { kind: q.kind, t: 1, video: q.v }); };
+const meet = async q => { await load(q); if (q.file && now !== items.indexOf(q)) await seek(q.v, q.from); if (q.file) glazeStrip.draw(0, { kind: q.kind, t: 1, file: q.file }); };
 const strips = glazeStrip.ready.then(() => { for (const [kind, t] of [['shine', 1.33], ['pop', .19], ['ripple', 1.5]]) glazeStrip.draw(0, { kind, t }); paint(0); curtain.tell('strip', 1); }).catch(() => {});
 const first = strips.then(() => meet(items[0])), rest = first.then(async () => { for (const q of items) await meet(q); if (!live) paint(0); });
 addEventListener('DOMContentLoaded', () => curtain.lift(Promise.all([window.heroReady, window.meadowReady, first]), rest));
@@ -922,9 +938,11 @@ function build() { // land and plants that depend on the shape of the window
 function strip() { const F = { b: '700 32px Geist, Arial, sans-serif', i: 'italic 900 34px Geist, Arial, sans-serif' }, IT = [{ g: 'GOOD MORNING', a: '#c2410c', b: '#ff7a3d' }, { t: 'THE FLOWERS ARE UP', gap: 74 }, { t: 'THANKS FOR STAYING ALL NIGHT', f: 1, gap: 74 }, { g: 'FREE', a: '#2a22e8', b: '#6a55ff' }, { t: 'OPEN SOURCE FOR WINDOWS', gap: 74 }];
   const cv = document.createElement('canvas'), c = cv.getContext('2d'), k = 2; const run = paint => { let x = 24; for (const it of IT) { if (it.g) { c.font = '700 21px Geist, Arial'; const w = c.measureText(it.g).width + 34; if (paint) { const g = c.createLinearGradient(0, 14, 0, 50); g.addColorStop(0, it.a); g.addColorStop(1, it.b); c.fillStyle = g; c.beginPath(); c.roundRect(x, 13, w, 38, 19); c.fill(); c.fillStyle = '#fff'; c.fillText(it.g, x + 17, 33); } x += w + 16; }
     else { c.font = it.f ? F.i : F.b; const w = c.measureText(it.t).width; if (paint) { const g = c.createLinearGradient(0, 18, 0, 46); (it.f ? [[0, '#fdebae'], [.25, '#fffddf'], [.45, '#e6c076'], [.6, '#ddaa59'], [1, '#fdf0b9']] : [[0, '#b9b9bd'], [.6, '#fff']]).forEach(s => g.addColorStop(...s)); c.fillStyle = g; c.fillText(it.t, x, 33); } x += w + it.gap; } } return x; };
-  S.band = Math.ceil(run(false)); cv.width = S.band * k; cv.height = 128; c.scale(k, k); c.textBaseline = 'middle'; run(true); if (tx.b) gl.deleteTexture(tx.b); tx.b = texture(cv, true); clock(); }
-function clock() { S.minute = Math.floor(Date.now() / 60000); const w = S.w, k = 2, cv = document.createElement('canvas'), c = cv.getContext('2d'), b = S.zone[0]; cv.width = w * k; cv.height = 128; c.scale(k, k); c.textBaseline = 'middle'; c.textAlign = 'center'; let g = c.createLinearGradient(0, 0, 0, 64); [[0, '#010102'], [.5, '#08080a'], [.86, '#1b1b1f'], [1, '#0b0b0d']].forEach(s => g.addColorStop(...s)); c.fillStyle = g; c.fillRect(0, 0, w, 64);
-  c.fillStyle = '#cf0000'; c.fillRect(0, 0, b, 64); c.fillStyle = '#fff'; c.font = `italic 900 ${b < 160 ? 22 : 27}px Geist, Arial`; c.fillText('GLAZELINE', b / 2, 33); if (S.zone[1] < w - 20) { c.font = '700 27px Geist, Arial'; g = c.createLinearGradient(0, 20, 0, 44); g.addColorStop(0, '#b9b9bd'); g.addColorStop(.6, '#fff'); c.fillStyle = g; c.fillText(new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), (S.zone[1] + w) / 2, 33); } if (tx.s) gl.deleteTexture(tx.s); tx.s = texture(cv, false); }
+  S.band = Math.ceil(run(false)); cv.width = S.band * k; cv.height = 128; c.scale(k, k); c.textBaseline = 'middle'; run(true); if (tx.b) gl.deleteTexture(tx.b); tx.b = texture(cv, true); face(); }
+function face() { const w = S.w, k = 2, cv = document.createElement('canvas'), c = cv.getContext('2d'), b = S.zone[0]; cv.width = w * k; cv.height = 128; c.scale(k, k); c.textBaseline = 'middle'; c.textAlign = 'center'; let g = c.createLinearGradient(0, 0, 0, 64); [[0, '#010102'], [.5, '#08080a'], [.86, '#1b1b1f'], [1, '#0b0b0d']].forEach(s => g.addColorStop(...s)); c.fillStyle = g; c.fillRect(0, 0, w, 64);
+  c.fillStyle = '#cf0000'; c.fillRect(0, 0, b, 64); c.fillStyle = '#fff'; c.font = `italic 900 ${b < 160 ? 22 : 27}px Geist, Arial`; c.fillText('GLAZELINE', b / 2, 33); S.plain = cv; S.face = document.createElement('canvas'); S.face.width = cv.width; S.face.height = 128;
+  S.digits ??= curtain.digits('700 54px Geist, Arial', 128, 66, c => { c.textBaseline = 'middle'; const g = c.createLinearGradient(0, 40, 0, 88); g.addColorStop(0, '#b9b9bd'); g.addColorStop(.6, '#fff'); return g; }); clock(); }
+function clock() { S.minute = Math.floor(Date.now() / 60000); const c = S.face.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(S.plain, 0, 0); c.globalCompositeOperation = 'source-over'; if (S.zone[1] < S.w - 20) S.digits(c, curtain.time(), S.zone[1] + S.w, 0); if (tx.s) gl.deleteTexture(tx.s); tx.s = texture(S.face, false); }
 function thanks() { const cv = document.createElement('canvas'), c = cv.getContext('2d', { willReadFrequently: true }), font = '700 92px Geist, Arial'; c.font = font; cv.width = 640; cv.height = 110; c.font = font; c.textBaseline = 'middle'; c.textAlign = 'center'; c.letterSpacing = '12px'; c.fillStyle = '#fff'; c.fillText('THANK YOU', 324, 57); const im = c.getImageData(0, 0, 640, 110).data, r = [], st = 2.3;
   for (let y = 0, k = 0; y < 110; y += st * .87, k++) for (let x = k % 2 ? st / 2 : 0; x < 640; x += st) if (im[((y | 0) * 640 + (x | 0)) * 4 + 3] > 150) r.push([(x / 640 - .5) * 2, -(y - 55) / 320, 0, 0, rnd(), rnd(), rnd(), rnd()]); G.word = many(r); }
 function setup() { P = { sky: program(VS_SKY, FS_SKY), mt: program(VS_MT, FS_MT), gnd: program(VS_GND, FS_GND), grass: program(VS_GRASS, FS_COL), tree: program(VS_TREE, FS_TREE), flow: program(VS_FLOW, FS_FLOW), strip: program(VS_STRIP, FS_STRIP), pet: program(VS_PET, FS_PET) }; vao0 = gl.createVertexArray();
@@ -962,10 +980,10 @@ function plant(x, y, size = .75) { const v = view, d = [x * v.tan * v.asp, v.f[1
 // behind the curtain: draw night, sunrise, full bloom and the thank-you once, then settle on a size this computer can hold
 async function warm() { const px = new Uint8Array(4), done = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; let k = 0, slowly = false; T = 5; const t0 = performance.now();
   for (const p of [.1, .35, .6, .85, 1]) { if (slowly && p < 1) continue; const t1 = performance.now(); shown = p; thank = p === 1 ? T - 2.5 : -99; draw(); done(); if (p > .1 && !slowly && performance.now() - t1 > 60) { slowly = true; quality = .55; view = camera(); } curtain.tell('meadow', .6 + ++k * .07); await curtain.nap(0); } thank = -99;
-  while (!slowly && performance.now() - t0 < 2500) { let best = 99; for (let j = 0; j < 4 && best > 12; j++) { const t1 = performance.now(); draw(); draw(); done(); best = Math.min(best, (performance.now() - t1) / 2); } if (best < 14 || quality <= .55) break; quality *= .82; view = camera(); draw(); done(); await curtain.nap(0); } shown = prog; T = 0; draw(); }
+  while (!slowly && performance.now() - t0 < 2500) { let best = 99; for (let j = 0; j < 6 && best > 12; j++) { const t1 = performance.now(); draw(); draw(); done(); best = Math.min(best, (performance.now() - t1) / 2); } if (best < 22 || quality <= .55) break; quality *= .82; view = camera(); draw(); done(); await curtain.nap(0); } shown = prog; T = 0; draw(); }
 async function boot() { try { if (!gl) throw new Error('no webgl2'); await window.heroReady; await Promise.all(['700 32px Geist', 'italic 900 32px Geist'].map(f => document.fonts.load(f))).catch(() => {}); curtain.tell('meadow', .1); await curtain.nap(30); setup(); curtain.tell('meadow', .3); await curtain.nap(30); build(); read(); curtain.tell('meadow', .6); let w, size = stage.clientWidth + 'x' + stage.clientHeight;
     new ResizeObserver(() => { clearTimeout(w); w = setTimeout(() => { const s = stage.clientWidth + 'x' + stage.clientHeight; if (s === size) return; size = s; build(); read(); if (still.matches) { shown = 1; draw(); } }, 140); }).observe(stage); addEventListener('scroll', read, { passive: true });
-    new IntersectionObserver(e => { on = e[0].isIntersecting; last = 0; }, { rootMargin: '20%' }).observe(sec);
+    curtain.watch(sec, s => { on = s; last = 0; }, .2);
     canvas.addEventListener('pointerdown', e => { const r = canvas.getBoundingClientRect(); plant((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); });
     $('get').addEventListener('click', () => { if (still.matches) return; thank = T; for (let i = 0; i < 6; i++) setTimeout(() => plant((rnd() * 2 - 1) * .9, -.35 - rnd() * .5, 1), i * 160); });
     window.meadow = { set: (p, t) => { shown = p; T = t; }, thank: age => { thank = T - age; }, draw, plant }; if (!window.HOLD && !still.matches) await warm(); if (still.matches) { shown = 1; draw(); } else if (!window.HOLD) requestAnimationFrame(frame);
@@ -999,7 +1017,7 @@ function fly(near) { const w = innerWidth, h = innerHeight, big = Math.random() 
   el.style.cssText = `width:${long}px;height:${big ? 2.4 : 1.6}px;margin-left:${-long}px`; cam.insertBefore(el, document.getElementById('shelf')); const top = big ? 1 : r(.6, .85);
   el.animate([{ transform: at(0) + ' scaleX(.15)', opacity: 0 }, { transform: at(far * .22) + ' scaleX(.8)', opacity: top, offset: .2 }, { transform: at(far * .72) + ' scaleX(1)', opacity: top * .9, offset: .66 }, { transform: at(far) + ' scaleX(.7)', opacity: 0 }], { duration: big ? r(950, 1250) : r(620, 900), easing: 'cubic-bezier(.3,.1,.6,1)' }).onfinish = () => el.remove(); return { x, y }; }
 function next(wait) { clearTimeout(timer); timer = setTimeout(() => { if (!on) return; if (!document.hidden) { const p = fly(); if (Math.random() < .2) setTimeout(() => on && fly(p), r(140, 420)); } next(r(2200, 5200)); }, wait); }
-new IntersectionObserver(e => { const s = e[e.length - 1].isIntersecting; if (s === on) return; on = s; if (on && !still.matches) next(900); else clearTimeout(timer); }).observe(sec);
+curtain.watch(sec, s => { if (s === on) return; on = s; if (on && !still.matches) next(900); else clearTimeout(timer); });
 window.meteor = fly;
 }
 </script>
